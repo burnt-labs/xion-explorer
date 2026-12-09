@@ -45,10 +45,12 @@ export function deploymentConfigurationErrors({
   if (
     workflows.some(
       (workflow) =>
-        !workflow.includes('@511b72fad7c0bd937e2820b8e4165b075a875cf9 # v1.2.8')
+        !workflow.includes(
+          '@f9cae4633b190f8cd4e402d0ee33d6085452b175 # v1.10.2'
+        )
     )
   ) {
-    errors.push('shared workflows must be pinned to v1.2.8');
+    errors.push('shared workflows must be pinned to v1.10.2');
   }
 
   return errors;

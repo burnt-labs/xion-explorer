@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   cloudflare:
-    uses: burnt-labs/github-workflows/.github/workflows/cloudflare-release.yml@511b72fad7c0bd937e2820b8e4165b075a875cf9 # v1.2.8
+    uses: burnt-labs/github-workflows/.github/workflows/cloudflare-release.yml@f9cae4633b190f8cd4e402d0ee33d6085452b175 # v1.10.2
     with:
       release-tag: ${{ github.event.release.tag_name }}
       release-url: ${{ github.event.release.html_url }}
