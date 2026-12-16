@@ -25,6 +25,7 @@ import { TxRaw } from 'cosmjs-types/cosmos/tx/v1beta1/tx';
 import { MsgExecuteContract } from 'cosmjs-types/cosmwasm/wasm/v1/tx';
 
 import { isComet1Client, isComet38Client } from '@cosmjs/tendermint-rpc';
+import { Secp256k1, sha256 } from '@cosmjs/crypto';
 
 import {
   connectCosmWasmSigningClient,
@@ -38,6 +39,7 @@ import {
   isTxAlreadyKnown,
   walletSigner,
 } from '../src/libs/wallet-signing.ts';
+import { ledgerHdPath, ledgerSigner } from '../src/libs/ledger-signing.ts';
 
 const CHAIN_ID = 'xion-testnet-2';
 const V31_COMET = '0.38.26';
@@ -945,4 +947,156 @@ test('estimateFee: simulated gas x1.4 plus a fixed margin, at the gas price', as
     { denom: 'uxion', amount: String(Math.ceil(gas * 0.001)) },
   ]);
   assert.deepEqual(seen, [['xion1sender', msgs, 'memo']]);
+});
+
+// --- Ledger connected directly --------------------------------------------
+//
+// The wallet dialog's Ledger option (no Keplr) signs through the Ledger
+// Cosmos app with CosmJS's LedgerSigner. The device is faked at the APDU
+// level: it answers app info, version, address and amino-JSON signing the way
+// the Cosmos app does, with the same private key as the software wallets, so
+// the signature it returns can be checked against theirs.
+
+const HARDENED = 0x80000000;
+const LEDGER_PATH = "m/44'/118'/0'/0/0";
+// What the explorer stored as the HD path before the coin type was hardened.
+const LEGACY_PATH = "m/44'/118/0'/0/0";
+
+function apdu(payload, status = 0x9000) {
+  const sw = Buffer.alloc(2);
+  sw.writeUInt16BE(status);
+  return Buffer.concat([Buffer.from(payload), sw]);
+}
+
+function readPath(data, offset) {
+  const parts = [];
+  for (let i = 0; i < 5; i++) parts.push(data.readUInt32LE(offset + 4 * i));
+  return parts
+    .map((n) => (n & HARDENED ? `${(n & ~HARDENED) >>> 0}'` : String(n)))
+    .join('/');
+}
+
+class FakeCosmosApp {
+  constructor() {
+    this.paths = [];
+    this.signed = [];
+    this.closed = false;
+    this.message = [];
+  }
+
+  async send(cla, ins, p1, _p2, data = Buffer.alloc(0)) {
+    if (cla === 0xb0 && ins === 0x01) {
+      const name = Buffer.from('Cosmos');
+      const version = Buffer.from('2.38.0');
+      return apdu([1, name.length, ...name, version.length, ...version, 1, 0]);
+    }
+    assert.equal(cla, 0x55);
+    if (ins === 0x00) return apdu([0, 2, 38, 0, 0]); // not test mode, 2.38.0
+    if (ins === 0x04) {
+      const hrpLength = data[0];
+      const path = `m/${readPath(data, 1 + hrpLength)}`;
+      this.paths.push(path);
+      // The Cosmos app refuses a coin type that is not hardened.
+      if (path !== LEDGER_PATH) return apdu([], 0x698b);
+      const pubkey = Secp256k1.compressPubkey(
+        (await Secp256k1.makeKeypair(privateKey)).pubkey
+      );
+      return apdu([...pubkey, ...Buffer.from('cosmos1unused')]);
+    }
+    assert.equal(ins, 0x02);
+    if (p1 === 0) {
+      this.paths.push(`m/${readPath(data, 0)}`);
+      this.message = [];
+      return apdu([]);
+    }
+    this.message.push(data);
+    if (p1 === 1) return apdu([]);
+    const message = Buffer.concat(this.message);
+    this.signed.push(JSON.parse(message.toString('utf8')));
+    const signature = await Secp256k1.createSignature(
+      sha256(message),
+      privateKey
+    );
+    return apdu(signature.toDer());
+  }
+
+  async close() {
+    this.closed = true;
+  }
+}
+
+test(
+  'Ledger: v32 node, account number 2^63 + 123456789, signed on the device',
+  TIMEOUT,
+  async () => {
+    const { amino } = await wallets();
+    const [{ address }] = await amino.getAccounts();
+    const device = new FakeCosmosApp();
+    const signer = await ledgerSigner(device, {
+      hdPath: LEGACY_PATH,
+      prefix: 'xion',
+      address,
+    });
+    const node = await startNode({
+      version: V32_COMET,
+      address,
+      accountNumber: BIG_ACCOUNT_NUMBER,
+    });
+    try {
+      const client = await connectStargateSigningClient(
+        [node.url],
+        signer,
+        gasPrice
+      );
+      const response = await client.sendTokens(
+        address,
+        RECIPIENT,
+        [{ denom: 'uxion', amount: '1000' }],
+        'auto',
+        'explorer test'
+      );
+      assert.equal(response.code, 0);
+      assert.equal(device.signed.length, 1);
+      assert.equal(
+        device.signed[0].account_number,
+        BIG_ACCOUNT_NUMBER.toString()
+      );
+      assert.ok(device.paths.every((path) => path === LEDGER_PATH));
+      await assertSignedFor(
+        node.broadcasts[0],
+        amino,
+        address,
+        BIG_ACCOUNT_NUMBER
+      );
+    } finally {
+      await node.close();
+    }
+  }
+);
+
+test('Ledger: a device holding another account is refused', async () => {
+  for (const connected of [RECIPIENT, CONTRACT, 'not-an-address']) {
+    await assert.rejects(
+      ledgerSigner(new FakeCosmosApp(), {
+        hdPath: LEDGER_PATH,
+        prefix: 'xion',
+        address: connected,
+      }),
+      (error) =>
+        error.message.endsWith(
+          `not the connected account ${connected}. Reconnect the Ledger and try again.`
+        )
+    );
+  }
+});
+
+test('Ledger: the coin type of the HD path is hardened', () => {
+  assert.equal(ledgerHdPath(LEGACY_PATH), LEDGER_PATH);
+  assert.equal(ledgerHdPath(LEDGER_PATH), LEDGER_PATH);
+  assert.equal(ledgerHdPath("m/44'/60/0'/0/3"), "m/44'/60'/0'/0/3");
+  for (const bad of ["m/44'/118'/0'/0", "44'/118'/0'/0/0/x"]) {
+    assert.throws(() => ledgerHdPath(bad), {
+      message: `Unsupported HD path ${bad}`,
+    });
+  }
 });

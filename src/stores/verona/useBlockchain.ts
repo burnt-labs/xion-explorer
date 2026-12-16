@@ -46,7 +46,14 @@ export const useBlockchain = defineStore('blockchain', {
     logo(): string {
       return this.current?.logo || '';
     },
+    // BIP44 hardens the coin type; the Ledger Cosmos app refuses a path whose
+    // coin type is not hardened. The path also keys the saved connection.
     defaultHDPath(): string {
+      const cointype = this.current?.coinType || '118';
+      return `m/44'/${cointype}'/0'/0/0`;
+    },
+    // The path (and saved-connection key) earlier builds used.
+    legacyHDPath(): string {
       const cointype = this.current?.coinType || '118';
       return `m/44'/${cointype}/0'/0/0`;
     },
