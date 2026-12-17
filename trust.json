@@ -1,7 +1,9 @@
 {
   "files": {
+    "memory/INDEX.md": "8779913d8055a73d616ada773f587f1a52836f31d887bea562e7bf748e98381b",
+    "memory/notes/wallet-hd-path-storage-identity.md": "06f8084f93dec748fa345bd0f5b7f63e8bd1f481559e08e0faec1927f36abad6",
     "stats.json": "251afc27f86ae7778fc595a46e368d6c5145d4beda93d9e478c9ff0592f3a4c1"
   },
-  "sealed": "2befab0057d6d393bf6448013f38b796d6d4b7be",
+  "sealed": "f580f56f529e05b2b3def6d9244cf9d9027cc3df",
   "version": 1
 }
