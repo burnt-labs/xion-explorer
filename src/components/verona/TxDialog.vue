@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { coin, GasPrice, type StdFee } from '@cosmjs/stargate';
-import type { EncodeObject } from '@cosmjs/proto-signing';
+import type { EncodeObject, OfflineSigner } from '@cosmjs/proto-signing';
 import { fromBech32, toUtf8 } from '@cosmjs/encoding';
 import { useBlockchain } from '@/stores';
 import { useWalletStore } from '@/stores/verona/useWalletStore';
@@ -256,14 +256,38 @@ watch(() => [props.visible, props.params] as const, ([visible]) => {
   });
 });
 
-function signer() {
-  return walletSigner((window as any).keplr as WalletProvider | undefined, chain.current?.chainId);
+// The signer for a connected browser wallet, and how to release it. A Ledger
+// connected directly (the dialog's Ledger option records `LedgerUSB`) signs on
+// the device over WebUSB; every other wallet signs through Keplr. The Ledger
+// modules load only when a Ledger is used, the transport first: it installs
+// the `Buffer` global the Ledger libraries expect.
+async function signer(sender: string): Promise<{ signer: OfflineSigner; release: () => Promise<void> }> {
+  const connected = wallet.connectedWallet;
+  if (connected?.wallet === 'LedgerUSB') {
+    const { openLedgerTransport } = await import('@/libs/ledger-transport');
+    const transport = await openLedgerTransport();
+    try {
+      const { ledgerSigner } = await import('@/libs/ledger-signing');
+      const device = await ledgerSigner(transport, {
+        hdPath: connected.hdPath || chain.defaultHDPath,
+        prefix: chain.current?.bech32Prefix || 'xion',
+        address: sender,
+      });
+      return { signer: device, release: () => transport.close() };
+    } catch (cause) {
+      await transport.close();
+      throw cause;
+    }
+  }
+  const keplr = await walletSigner((window as any).keplr as WalletProvider | undefined, chain.current?.chainId);
+  return { signer: keplr, release: async () => {} };
 }
 
 async function submit() {
   busy.value = true;
   error.value = '';
   result.value = '';
+  let release = async () => {};
   try {
     // Every configured RPC, in order: the first is preferred, the rest are
     // fallbacks when it fails (see FailoverRpcClient).
@@ -273,7 +297,8 @@ async function submit() {
     if (!sender) throw new Error('Connect a wallet first');
     const isAbstractAccount = wallet.connectedWallet?.connectionType === 'oauth';
     const abstractClient = isAbstractAccount ? await getAbstraxionSigningClient() : undefined;
-    const offlineSigner = isAbstractAccount ? undefined : await signer();
+    let offlineSigner: OfflineSigner | undefined;
+    if (!isAbstractAccount) ({ signer: offlineSigner, release } = await signer(sender));
     const gasPrice = GasPrice.fromString(`0.001${assets.value[0]?.base || 'uxion'}`);
     const funds = () => coin(baseAmount(), denom.value);
     let messages: EncodeObject[];
@@ -314,7 +339,10 @@ async function submit() {
     const message = cause instanceof Error ? cause.message : String(cause);
     emit('failed', message);
     emit('close');
-  } finally { busy.value = false; }
+  } finally {
+    busy.value = false;
+    await release().catch(() => {});
+  }
 }
 </script>
 

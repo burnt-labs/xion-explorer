@@ -18,6 +18,12 @@ function persistConnectedWallet(key: string, value: VeronaWalletConnected, stora
   localStorage.setItem(key, plaintext);
 }
 
+function removeStoredWallet(key: string, storage: Storage) {
+  storage.removeItem(key);
+  localStorage.removeItem(key);
+  sessionStorage.removeItem(key);
+}
+
 export const useWalletStore = defineStore('walletStore', {
   state: () => {
     return {
@@ -39,6 +45,13 @@ export const useWalletStore = defineStore('walletStore', {
       const key = chainStore.defaultHDPath;
       const storageStore = useStorageStore();
       const storage = storageStore.currentStorage;
+      // A connection saved under the earlier path moves to the current key.
+      const legacyKey = chainStore.legacyHDPath;
+      const legacyRaw = storage.getItem(legacyKey) || localStorage.getItem(legacyKey);
+      if (legacyRaw) {
+        if (!storage.getItem(key) && !localStorage.getItem(key)) storage.setItem(key, legacyRaw);
+        removeStoredWallet(legacyKey, storage);
+      }
       const raw = storage.getItem(key) || localStorage.getItem(key);
       if (!raw) return {};
       try {
@@ -145,9 +158,9 @@ export const useWalletStore = defineStore('walletStore', {
       const chainStore = useBlockchain();
       const key = chainStore.defaultHDPath;
       const connectionType = this.connectedWallet?.connectionType;
-      useStorageStore().currentStorage.removeItem(key);
-      localStorage.removeItem(key);
-      sessionStorage.removeItem(key);
+      const storage = useStorageStore().currentStorage;
+      removeStoredWallet(key, storage);
+      removeStoredWallet(chainStore.legacyHDPath, storage);
       if (connectionType === 'oauth') void disconnectAbstraxion();
       this.$reset();
     },
