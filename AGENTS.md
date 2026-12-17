@@ -16,3 +16,9 @@
 - Hide-zero-delegations style fixes may already be open upstream—verify open PRs before recreating that changeset.
 - Validators page should restore the upstream staking metrics bar (APR/inflation/bonding/unbonding/slashing).
 - Nav should label staking as “Validators” via i18n and deactivate separate uptime/consensus menu entries in the menu builder (not by editing every chain config).
+
+## Learned rules
+
+<!-- tribunal:learned-rules:start -->
+- Tribunal's data for this repository (review guidance, memory notes and feedback records) is kept at https://github.com/burnt-labs/xion-explorer/tree/tribunal/data; what is kept and who can read it: https://github.com/burnt-labs/tribunal/blob/main/docs/data-policy.md. It is private: ask a Tribunal maintainer for read access.
+<!-- tribunal:learned-rules:end -->
