@@ -248,7 +248,15 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
           >
         </div>
       </div>
-      <div class="grid md:!grid-cols-3">
+      <slot
+        v-if="$slots.assets"
+        name="assets"
+        :balances="balances"
+        :delegations="delegations"
+        :rewards="rewards"
+        :unbonding="unbonding"
+      />
+      <div v-else class="grid md:!grid-cols-3">
         <div class="md:!col-span-1">
           <DonutChart :series="totalAmountByCategory" :labels="labels" />
         </div>
