@@ -278,7 +278,9 @@ function mapDelegators(messages: any[]) {
               <div class="text-sm mb-4">
                 {{ v.description?.identity || '-' }}
               </div>
+              <slot v-if="$slots['delegate-action']" name="delegate-action" :validator="v" />
               <label
+                v-else
                 for="delegate"
                 class="btn btn-primary btn-sm w-full"
                 @click="
@@ -463,7 +465,9 @@ function mapDelegators(messages: any[]) {
               {{ format.formatToken2(i) }}
             </div>
           </div>
-          <div class="">
+          <!-- A custom action may intentionally render nothing for a non-operator. -->
+          <slot v-if="$slots['commission-action']" name="commission-action" :validator="v" />
+          <div v-else>
             <label
               for="withdraw_commission"
               class="btn btn-primary w-full"
