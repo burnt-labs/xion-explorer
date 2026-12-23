@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue';
+import { computed, ref } from 'vue';
+import { usePriceClock } from '@/composables/usePriceClock';
 import BigNumber from 'bignumber.js';
-import { useBlockchain, useDashboard, useStakingStore } from '@/stores';
+import { useBlockchain, useStakingStore } from '@/stores';
 import { freshQuote } from '@/libs/verona-prices';
 import type { Coin, Delegation, DelegatorRewards, UnbondingResponses } from '@/types';
 
@@ -13,22 +14,7 @@ const props = defineProps<{
 }>();
 const chain = useBlockchain();
 const staking = useStakingStore();
-const dashboard = useDashboard();
-const now = ref(Date.now());
-let timer: number;
-function refresh() {
-  now.value = Date.now();
-  if (!document.hidden && dashboard.priceStatus !== 'testnet') dashboard.loadingPrices();
-}
-onMounted(() => {
-  refresh();
-  timer = window.setInterval(refresh, 15_000);
-  document.addEventListener('visibilitychange', refresh);
-});
-onUnmounted(() => {
-  window.clearInterval(timer);
-  document.removeEventListener('visibilitychange', refresh);
-});
+const { dashboard, now } = usePriceClock();
 const byShare = ref(false);
 const labels = ['available_amount', 'staked_amount', 'rewards', 'unbonding_amount'];
 const unknownIcon = '/unknown.png';
