@@ -31,6 +31,7 @@ export interface LocalChainConfig {
   addr_prefix: string;
   consensus_prefix?: string;
   alias: string;
+  validator_logos?: Record<string, string>;
   api: string[] | Endpoint[];
   grpc: Endpoint[];
   provider_chain: {
@@ -117,6 +118,7 @@ export interface ChainConfig {
   bech32ConsensusPrefix: string;
   chainId: string;
   registryChainName?: string;
+  validatorLogos?: Record<string, string>;
   coinType: string;
   assets: Asset[];
   themeColor?: string;

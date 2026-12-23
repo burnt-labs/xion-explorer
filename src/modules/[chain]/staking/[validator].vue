@@ -11,6 +11,7 @@ import {
 } from '@/stores';
 import { onMounted, computed, ref } from 'vue';
 import { Icon } from '@iconify/vue';
+import ValidatorAvatar from '@/components/ValidatorAvatar.vue';
 import CommissionRate from '@/components/ValidatorCommissionRate.vue';
 import { consensusPubkeyToHexAddress, operatorAddressToAccount, pubKeyToValcons } from '@/libs';
 import {
@@ -36,9 +37,6 @@ const page = new PageRequest();
 const validator: string = props.validator;
 
 const v = ref({} as Validator);
-const cache = JSON.parse(localStorage.getItem('avatars') || '{}');
-const avatars = ref(cache || {});
-const identity = ref('');
 const rewards = ref([] as Coin[] | undefined);
 const commission = ref([] as Coin[] | undefined);
 const delegations = ref({} as PaginatedDelegations);
@@ -83,50 +81,10 @@ const selfRate = computed(() => {
   return '-';
 });
 
-const logo = (identity?: string) => {
-  if (!identity) return '';
-  const url = avatars.value[identity] || '';
-  return url.startsWith('http') ? url : `https://s3.amazonaws.com/keybase_processed_uploads/${url}`;
-};
-
-const fetchAvatar = (identity: string) => {
-  // fetch avatar from keybase
-  return new Promise<void>((resolve) => {
-    staking
-      .keybase(identity)
-      .then((d) => {
-        if (Array.isArray(d.them) && d.them.length > 0) {
-          const uri = String(d.them[0]?.pictures?.primary?.url).replace(
-            'https://s3.amazonaws.com/keybase_processed_uploads/',
-            ''
-          );
-
-          avatars.value[identity] = uri;
-          resolve();
-        } else throw new Error(`failed to fetch avatar for ${identity}.`);
-      })
-      .catch((error) => {
-        // console.error(error); // uncomment this if you want the user to see if the avatar failed to load.
-        resolve();
-      });
-  });
-};
-
-const loadAvatar = (identity: string) => {
-  // fetches avatar from keybase and stores it in localStorage
-  fetchAvatar(identity).then(() => {
-    localStorage.setItem('avatars', JSON.stringify(avatars.value));
-  });
-};
-
 onMounted(() => {
   if (validator) {
     staking.fetchValidator(validator).then((res) => {
       v.value = res.validator;
-      identity.value = res.validator?.description?.identity || '';
-      if (identity.value && !avatars.value[identity.value])
-        loadAvatar(identity.value);
-
       addresses.value.hex = consensusPubkeyToHexAddress(v.value.consensus_pubkey);
       addresses.value.valCons = pubKeyToValcons(
         v.value.consensus_pubkey,
@@ -257,22 +215,7 @@ function mapDelegators(messages: any[]) {
       <div class="flex flex-col lg:!flex-row pt-2 pb-1">
         <div class="flex-1">
           <div class="flex">
-            <div class="avatar mr-4 relative w-24 rounded-lg overflow-hidden">
-              <div class="w-24 rounded-lg absolute opacity-10"></div>
-              <div class="w-24 rounded-lg">
-                <img
-                  v-if="identity && avatars[identity] !== 'undefined'"
-                  v-lazy="logo(identity)"
-                  class="object-contain"
-                  @error="
-                    (e) => {
-                      loadAvatar(identity);
-                    }
-                  "
-                />
-                <Icon v-else class="text-8xl" :icon="`mdi-help-circle-outline`" />
-              </div>
-            </div>
+            <ValidatorAvatar :validator="v" class="mr-2 h-16 w-16 sm:mr-4 sm:h-24 sm:w-24 rounded-lg" />
             <div class="mx-2">
               <h4>{{ v.description?.moniker }}</h4>
               <div class="text-sm mb-4">

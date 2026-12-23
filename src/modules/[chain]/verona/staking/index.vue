@@ -9,6 +9,7 @@ import { formatSeconds } from '@/libs/utils';
 import { diff } from 'semver';
 import { fromHex, toBase64 } from '@cosmjs/encoding';
 import { useRouter } from 'vue-router';
+import ValidatorAvatar from '@/components/ValidatorAvatar.vue';
 import UptimeView from '../../uptime/index.vue';
 import ConsensusView from '../../consensus/index.vue';
 
@@ -27,8 +28,6 @@ const openValidator = (operatorAddress: string) =>
     params: { chain: chainStore.chainName, validator: operatorAddress },
   });
 
-const cache = JSON.parse(localStorage.getItem('avatars') || '{}');
-const avatars = ref(cache || {});
 const latest = ref({} as Record<string, number>);
 const yesterday = ref({} as Record<string, number>);
 const tab = ref('active');
@@ -162,20 +161,20 @@ const list = computed(() => {
   if (tab.value === 'active') {
     return staking.validators
       .filter(matchesFilter)
-      .map((x, i) => ({ v: x, rank: calculateRank(i), logo: logo(x.description.identity) }));
+      .map((x, i) => ({ v: x, rank: calculateRank(i) }));
   } else if (tab.value === 'featured') {
     const endpoint = chainStore.current?.endpoints?.rest?.map((x) => x.provider);
     if (endpoint) {
       endpoint.push('ping');
       return staking.validators
         .filter((x) => isFeatured(endpoint.filter(Boolean) as string[], x.description))
-        .map((x, i) => ({ v: x, rank: 'primary', logo: logo(x.description.identity) }));
+        .map((x, i) => ({ v: x, rank: 'primary' }));
     }
     return [];
   }
   return unbondList.value
     .filter(matchesFilter)
-    .map((x) => ({ v: x, rank: 'neutral', logo: logo(x.description.identity) }));
+    .map((x) => ({ v: x, rank: 'neutral' }));
 });
 
 const statsList = computed(() => {
@@ -187,64 +186,12 @@ const statsList = computed(() => {
       const signing = signingInfo.value[consensusAddress];
       const window = Number(slashing.value.signed_blocks_window || 0);
       const uptime = signing && window > 0 ? (window - Number(signing.missed_blocks_counter)) / window : undefined;
-      return { validator, signing, uptime, logo: logo(validator.description.identity), rank: index + 1 };
+      return { validator, signing, uptime, rank: index + 1 };
     })
     .filter(({ validator }) =>
       validator.description.moniker.toLowerCase().includes(validatorFilter.value.trim().toLowerCase())
     );
 });
-
-const fetchAvatar = (identity: string) => {
-  // fetch avatar from keybase
-  return new Promise<void>((resolve) => {
-    staking
-      .keybase(identity)
-      .then((d) => {
-        if (Array.isArray(d.them) && d.them.length > 0) {
-          const uri = String(d.them[0]?.pictures?.primary?.url).replace(
-            'https://s3.amazonaws.com/keybase_processed_uploads/',
-            ''
-          );
-
-          avatars.value[identity] = uri;
-          resolve();
-        } else throw new Error(`failed to fetch avatar for ${identity}`);
-      })
-      .catch((error) => {
-        // console.error(error); // uncomment this if you want the user to see which avatars failed to load.
-        resolve();
-      });
-  });
-};
-
-const loadAvatar = (identity: string) => {
-  // fetches avatar from keybase and stores it in localStorage
-  fetchAvatar(identity).then(() => {
-    localStorage.setItem('avatars', JSON.stringify(avatars.value));
-  });
-};
-
-const loadAvatars = () => {
-  // fetches all avatars from keybase and stores it in localStorage
-  const promises = staking.validators.map((validator) => {
-    const identity = validator.description?.identity;
-
-    // Here we also check whether we haven't already fetched the avatar
-    if (identity && !avatars.value[identity]) {
-      return fetchAvatar(identity);
-    } else {
-      return Promise.resolve();
-    }
-  });
-
-  Promise.all(promises).then(() => localStorage.setItem('avatars', JSON.stringify(avatars.value)));
-};
-
-const logo = (identity?: string) => {
-  if (!identity || !avatars.value[identity]) return '';
-  const url = avatars.value[identity] || '';
-  return url.startsWith('http') ? url : `https://s3.amazonaws.com/keybase_processed_uploads/${url}`;
-};
 
 const loaded = ref(false);
 base.$subscribe((_, s) => {
@@ -257,7 +204,6 @@ base.$subscribe((_, s) => {
   }
 });
 
-loadAvatars();
 </script>
 <template>
   <div>
@@ -358,7 +304,7 @@ loadAvatars();
             </thead>
             <tbody>
               <tr
-                v-for="({ v, rank, logo }, i) in list"
+                v-for="({ v, rank }, i) in list"
                 :key="v.operator_address"
                 class="hover:bg-active cursor-pointer"
                 tabindex="0"
@@ -375,24 +321,7 @@ loadAvatars();
                 <!-- 👉 Validator -->
                 <td>
                   <div class="flex items-center overflow-hidden" style="max-width: 300px">
-                    <div class="avatar mr-4 relative w-8 h-8 rounded-full">
-                      <div class="w-8 h-8 rounded-full bg-base-content absolute opacity-10"></div>
-                      <div class="w-8 h-8 rounded-full">
-                        <img
-                          v-if="logo"
-                          :src="logo"
-                          class="object-contain"
-                          @error="
-                            (e) => {
-                              const identity = v.description?.identity;
-                              if (identity) loadAvatar(identity);
-                            }
-                          "
-                        />
-                        <Icon v-else class="text-3xl" :icon="`mdi-help-circle-outline`" />
-                      </div>
-                    </div>
-
+                    <ValidatorAvatar :validator="v" class="mr-4 h-8 w-8 rounded-full" />
                     <div class="flex min-w-0 flex-col">
                       <span class="text-sm font-semibold break-all whitespace-normal">
                         {{ v.description?.moniker }}
@@ -490,7 +419,7 @@ loadAvatars();
             </thead>
             <tbody>
               <tr
-                v-for="({ validator, signing, uptime, logo, rank }) in statsList"
+                v-for="({ validator, signing, uptime, rank }) in statsList"
                 :key="validator.operator_address"
                 class="hover:bg-active cursor-pointer"
                 tabindex="0"
@@ -502,10 +431,7 @@ loadAvatars();
                 </td>
                 <td>
                   <div class="flex items-center gap-3">
-                    <div class="avatar relative h-8 w-8 rounded-full">
-                      <div class="h-8 w-8 rounded-full bg-base-content opacity-10"></div>
-                      <img v-if="logo" :src="logo" class="absolute inset-0 h-8 w-8 rounded-full object-contain" />
-                    </div>
+                    <ValidatorAvatar :validator="validator" class="h-8 w-8 rounded-full" />
                     <span class="text-sm">{{ validator.description.moniker }}</span>
                   </div>
                 </td>

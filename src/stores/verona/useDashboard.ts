@@ -56,6 +56,7 @@ export function convertFromLocal(lc: LocalChainConfig): ChainConfig {
   conf.chainName = lc.chain_name;
   conf.chainId = lc.chain_id || lc.chain_name;
   conf.registryChainName = lc.registry_chain_name;
+  conf.validatorLogos = lc.validator_logos;
   conf.networkType = lc.network_type;
   conf.coinType = lc.coin_type;
   conf.prettyName = lc.registry_name || lc.chain_name;
