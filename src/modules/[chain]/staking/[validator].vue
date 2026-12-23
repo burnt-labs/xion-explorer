@@ -93,19 +93,9 @@ onMounted(() => {
     });
     blockchain.rpc.getDistributionValidatorOutstandingRewards(validator).then((res) => {
       rewards.value = res.rewards?.rewards?.sort((a, b) => Number(b.amount) - Number(a.amount));
-      res.rewards?.rewards?.forEach((x) => {
-        if (x.denom.startsWith('ibc/')) {
-          format.fetchDenomTrace(x.denom);
-        }
-      });
     });
     blockchain.rpc.getDistributionValidatorCommission(validator).then((res) => {
       commission.value = res.commission?.commission?.sort((a, b) => Number(b.amount) - Number(a.amount));
-      res.commission?.commission?.forEach((x) => {
-        if (x.denom.startsWith('ibc/')) {
-          format.fetchDenomTrace(x.denom);
-        }
-      });
     });
 
     // Disable delegations due to its bad performance
