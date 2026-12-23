@@ -61,10 +61,8 @@ export const useCoingecko = defineStore('coingecko', {
       return proxyMarket(`coins/${coinId}`);
     },
     setSecondaryCurrency(currency: string) {
-      if (currency !== 'usd') {
-        localStorage.setItem(LocalStoreKey, currency);
-        this.currency = currency;
-      }
+      localStorage.setItem(LocalStoreKey, currency);
+      this.currency = currency;
     },
   },
 });
