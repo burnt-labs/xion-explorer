@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useBaseStore, useBlockchain, useFormatter, useMintStore, useStakingStore } from '@/stores';
+import { useBaseStore, useBlockchain, useFormatter, useMintStore, useStakingStore, useTxDialog, useWalletStore } from '@/stores';
 import { computed } from '@vue/reactivity';
 import { onMounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
@@ -11,7 +11,6 @@ import { fromHex, toBase64 } from '@cosmjs/encoding';
 import { useRouter } from 'vue-router';
 import UptimeView from '../../uptime/index.vue';
 import ConsensusView from '../../consensus/index.vue';
-import StakingActionDialog from '@/components/verona/StakingActionDialog.vue';
 
 const staking = useStakingStore();
 const base = useBaseStore();
@@ -19,7 +18,8 @@ const format = useFormatter();
 const chainStore = useBlockchain();
 const mintStore = useMintStore();
 const router = useRouter();
-const stakingActionDialog = ref<InstanceType<typeof StakingActionDialog>>();
+const wallet = useWalletStore();
+const dialog = useTxDialog();
 
 const openValidator = (operatorAddress: string) =>
   router.push({
@@ -362,7 +362,7 @@ loadAvatars();
                 class="hover:bg-active cursor-pointer"
                 tabindex="0"
                 @click="openValidator(v.operator_address)"
-                @keydown.enter="openValidator(v.operator_address)"
+                @keydown.enter.self="openValidator(v.operator_address)"
               >
                 <!-- 👉 rank -->
                 <td>
@@ -436,20 +436,19 @@ loadAvatars();
                       {{ $t('staking.jailed') }}
                     </div>
                     <button
-                      v-if="!v.jailed"
+                      v-else-if="wallet.currentAddress && v.status === 'BOND_STATUS_BONDED'"
                       type="button"
-                      class="btn !btn-xs !btn-primary btn-ghost rounded-sm capitalize"
-                      @click.stop="stakingActionDialog?.open(v.operator_address, 'delegate')"
-                      >{{ $t('account.btn_delegate') }}</button
-                    >
+                      class="btn btn-sm btn-accent normal-case"
+                      @click.stop="dialog.open('delegate', { validator_address: v.operator_address })"
+                    >{{ $t('account.btn_delegate') }}</button>
+                    <button v-else type="button" class="btn btn-sm normal-case"
+                      @click.stop="openValidator(v.operator_address)">{{ $t('account.view_validator') }}</button>
                   </div>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-
-        <StakingActionDialog ref="stakingActionDialog" />
 
         <div class="mt-4 flex flex-row items-center">
           <div class="text-xs truncate relative py-2 px-4 rounded-md w-fit text-error mr-2">

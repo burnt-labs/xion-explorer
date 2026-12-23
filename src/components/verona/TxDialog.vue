@@ -3,7 +3,8 @@ import { computed, ref, watch } from 'vue';
 import { coin, GasPrice, type StdFee } from '@cosmjs/stargate';
 import type { EncodeObject, OfflineSigner } from '@cosmjs/proto-signing';
 import { fromBech32, toUtf8 } from '@cosmjs/encoding';
-import { useBlockchain } from '@/stores';
+import { useBlockchain, useStakingStore } from '@/stores';
+import { formatSeconds } from '@/libs/utils';
 import { useWalletStore } from '@/stores/verona/useWalletStore';
 import { getAbstraxionSigningClient } from '@/services/abstraxion';
 import {
@@ -38,6 +39,7 @@ const emit = defineEmits<{
   failed: [message: string];
 }>();
 const chain = useBlockchain();
+const stakingStore = useStakingStore();
 const wallet = useWalletStore();
 const { t } = useI18n();
 const recipient = ref('');
@@ -78,6 +80,8 @@ const title = computed(() => {
     delegate: 'account.btn_delegate',
     redelegate: 'account.btn_redelegate',
     unbond: 'account.btn_unbond',
+    withdraw: params.value.validator_address ? 'account.claim_rewards' : 'account.claim_all_rewards',
+    withdraw_commission: 'account.withdraw_commission',
   };
   const stakingTitleKey = stakingTitleKeys[props.type];
   return stakingTitleKey ? t(stakingTitleKey) : props.type.replace(/^wasm_/, '').replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -111,6 +115,10 @@ const submitDisabled = computed(() => {
   const numericAmount = Number(String(amount.value).replaceAll(',', ''));
   if (props.type === 'send') {
     return !recipientIsValid.value || !Number.isFinite(numericAmount) || numericAmount <= 0;
+  }
+  if (props.type === 'delegate') {
+    return !stakingDenom.value || !validators.value.some(entry => entry.operator_address === validator.value)
+      || !Number.isFinite(numericAmount) || numericAmount <= 0;
   }
   if (props.type === 'unbond') {
     return !validator.value || !delegatedBalance.value || !Number.isFinite(numericAmount) || numericAmount <= 0;
@@ -353,6 +361,11 @@ async function submit() {
         <h2 class="text-xl font-semibold">{{ title }}</h2>
         <button class="btn btn-circle btn-ghost btn-sm" aria-label="Close" @click="emit('close')">✕</button>
       </div>
+      <p v-if="type === 'withdraw'" class="mt-3 text-sm">{{ t('account.restake_hint') }}</p>
+      <p v-if="type === 'redelegate'" class="mt-3 text-sm">{{ t('account.move_hint') }}</p>
+      <p v-if="type === 'unbond' && stakingStore.params.unbonding_time" class="mt-3 text-sm">
+        {{ t('account.unbond_period') }} · {{ formatSeconds(stakingStore.params.unbonding_time) }}
+      </p>
       <div class="mt-5">
         <div class="form-control"><label class="label"><span class="label-text">Sender</span></label><input :value="sender" class="input border !border-gray-300 dark:!border-gray-600" /></div>
         <div v-if="isAmountAction && !isStakingAmountAction" class="form-control"><label class="label"><span class="label-text">Balances</span></label><select v-model="denom" class="select select-bordered"><option value="">Select a token</option><option v-for="asset in assets" :key="asset.base" :value="asset.base">{{ asset.symbol }} {{ displayAssetAmount(balances.find((b) => b.denom === asset.base)?.amount || '0', asset) }}</option></select></div>
@@ -371,7 +384,7 @@ async function submit() {
           <div class="form-control"><label class="label"><span class="label-text">Broadcast Mode</span></label><select v-model="broadcastMode" class="select input border border-gray-300 w-[200px]"><option value="sync">Sync</option><option value="async">Async</option><option value="block">Block</option></select></div>
         </div>
       </div>
-      <div class="modal-action flex justify-between items-center"><div class="flex items-center cursor-pointer"><input :id="`${type}-advance`" v-model="advanced" type="checkbox" class="checkbox checkbox-sm checkbox-primary mr-2" /><label :for="`${type}-advance`" class="cursor-pointer">Advanced</label></div><button class="btn btn-primary" :disabled="submitDisabled" @click="submit"><span v-if="busy" class="loading loading-spinner"></span>{{ busy ? 'Sending…' : 'Send' }}</button></div>
+      <div class="modal-action flex justify-between items-center"><div class="flex items-center cursor-pointer"><input :id="`${type}-advance`" v-model="advanced" type="checkbox" class="checkbox checkbox-sm checkbox-primary mr-2" /><label :for="`${type}-advance`" class="cursor-pointer">Advanced</label></div><button class="btn btn-primary" :disabled="submitDisabled" @click="submit"><span v-if="busy" class="loading loading-spinner"></span>{{ busy ? 'Sending…' : isStakingAmountAction || type === 'withdraw' || type === 'withdraw_commission' ? title : 'Send' }}</button></div>
     </div>
     <button class="modal-backdrop" aria-label="Close" @click="emit('close')"></button>
   </div>

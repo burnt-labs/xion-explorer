@@ -346,7 +346,7 @@ dayjs();
         <RouterView v-slot="{ Component }">
           <Transition mode="out-in">
             <div class="verona-page" :class="{ 'verona-advanced-page': showAdvancedStats }">
-              <Component :is="Component" />
+              <Component :is="Component" :key="$route.meta.remountOnPathChange ? $route.path : undefined" />
             </div>
           </Transition>
         </RouterView>

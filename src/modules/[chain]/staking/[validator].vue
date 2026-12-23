@@ -278,18 +278,18 @@ function mapDelegators(messages: any[]) {
               <div class="text-sm mb-4">
                 {{ v.description?.identity || '-' }}
               </div>
-              <slot name="delegate-action" :validator="v">
-                <label
-                  for="delegate"
-                  class="btn btn-primary btn-sm w-full"
-                  @click="
-                    dialog.open('delegate', {
-                      validator_address: v.operator_address,
-                    })
-                  "
-                  >{{ $t('account.btn_delegate') }}</label
-                >
-              </slot>
+              <slot v-if="$slots['delegate-action']" name="delegate-action" :validator="v" />
+              <label
+                v-else
+                for="delegate"
+                class="btn btn-primary btn-sm w-full"
+                @click="
+                  dialog.open('delegate', {
+                    validator_address: v.operator_address,
+                  })
+                "
+                >{{ $t('account.btn_delegate') }}</label
+              >
             </div>
           </div>
           <div class="m-4 text-sm">
@@ -465,20 +465,20 @@ function mapDelegators(messages: any[]) {
               {{ format.formatToken2(i) }}
             </div>
           </div>
-          <slot name="commission-action" :validator="v">
-            <div>
-              <label
-                for="withdraw_commission"
-                class="btn btn-primary w-full"
-                @click="
-                  dialog.open('withdraw_commission', {
-                    validator_address: v.operator_address,
-                  })
-                "
-                >{{ $t('account.btn_withdraw') }}</label
-              >
-            </div>
-          </slot>
+          <!-- A custom action may intentionally render nothing for a non-operator. -->
+          <slot v-if="$slots['commission-action']" name="commission-action" :validator="v" />
+          <div v-else>
+            <label
+              for="withdraw_commission"
+              class="btn btn-primary w-full"
+              @click="
+                dialog.open('withdraw_commission', {
+                  validator_address: v.operator_address,
+                })
+              "
+              >{{ $t('account.btn_withdraw') }}</label
+            >
+          </div>
         </div>
       </div>
       <div class="bg-base-100 rounded shadow overflow-x-auto">
@@ -628,17 +628,17 @@ function mapDelegators(messages: any[]) {
       <div class="text-lg mb-4 font-semibold">
         <div class="tabs tabs-boxed bg-transparent">
           <span class="mr-10">Voting Power Events: </span>
-          <a
+          <button type="button"
             class="tab text-base-content/60"
             :class="{ 'tab-active': selectedEventType === EventType.Delegate }"
             @click="loadPowerEvents(1, EventType.Delegate)"
-            >{{ $t('account.btn_delegate') }}</a
+            >{{ $t('account.stake_history') }}</button
           >
-          <a
+          <button type="button"
             class="tab text-base-content/60"
             :class="{ 'tab-active': selectedEventType === EventType.Unbond }"
             @click="loadPowerEvents(1, EventType.Unbond)"
-            >{{ $t('account.btn_unbond') }}</a
+            >{{ $t('account.unstake_history') }}</button
           >
         </div>
       </div>

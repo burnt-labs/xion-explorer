@@ -9,6 +9,7 @@ const walletStore = useWalletStore();
 <template>
   <Account
     v-if="walletStore.currentAddress"
+    :key="walletStore.currentAddress"
     :chain="chain"
     :address="walletStore.currentAddress"
   />

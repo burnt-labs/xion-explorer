@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useBlockchain, useFormatter, useStakingStore, useTxDialog } from '@/stores';
+import { useBlockchain, useFormatter, useStakingStore, useTxDialog, useWalletStore } from '@/stores';
 import DynamicComponent from '@/components/dynamic/DynamicComponent.vue';
 import { computed, ref } from '@vue/reactivity';
 import { onMounted } from 'vue';
@@ -12,7 +12,8 @@ import PaginationBar from '@/components/PaginationBar.vue';
 import { fromBase64 } from '@cosmjs/encoding';
 import { PageRequest } from '@/types';
 import { useWasmStore } from '../../cosmwasm/WasmStore';
-import StakingActionDialog from '@/components/verona/StakingActionDialog.vue';
+import AssetBalances from '@/components/verona/AssetBalances.vue';
+import StakePosition from '@/components/verona/StakePosition.vue';
 import { useQRCode } from '@vueuse/integrations/useQRCode';
 
 const props = defineProps(['address', 'chain']);
@@ -33,13 +34,19 @@ const contracts = ref<string[]>([]);
 const contractsPage = ref(new PageRequest());
 const contractsTotal = ref('0');
 const unbonding = ref([] as UnbondingResponses[]);
-const expandedAssetCategory = ref<string | null>(null);
 const addressQrModal = ref(false);
 const addressCopied = ref(false);
 const publicKeyCopied = ref(false);
 const copiedTxHash = ref('');
-const stakingActionDialog = ref<InstanceType<typeof StakingActionDialog>>();
-const chart = {};
+const wallet = useWalletStore();
+const isOwner = computed(() => Boolean(wallet.currentAddress) && wallet.currentAddress === props.address);
+const hasRewards = computed(() => rewards.value.rewards?.some(entry =>
+  entry.reward.some(coin => Number(coin.amount) >= 1)));
+function claimAll() {
+  if (!isOwner.value || !hasRewards.value) return;
+  wallet.rewards = rewards.value;
+  dialog.open('withdraw', {}, updateEvent);
+}
 onMounted(() => {
   loadAccount(props.address);
   loadContracts(1);
@@ -60,32 +67,6 @@ async function copyTxHash(hash: string) {
     if (copiedTxHash.value === hash) copiedTxHash.value = '';
   }, 1200);
 }
-const assetCategories = computed(() => {
-  const unbondingCoins = unbonding.value.flatMap((response) =>
-    response.entries.map((entry) => ({ amount: entry.balance, denom: stakingStore.params.bond_denom }))
-  );
-  const categories = [
-    { label: 'Available', icon: 'mdi-account-cash', iconClass: 'text-info', backgroundClass: 'bg-info', coins: balances.value },
-    { label: 'Delegations', icon: 'mdi-user-clock', iconClass: 'text-warning', backgroundClass: 'bg-warning', coins: delegations.value.map((item) => item.balance) },
-    { label: 'Rewards', icon: 'mdi-account-arrow-up', iconClass: 'text-success', backgroundClass: 'bg-success', coins: rewards.value?.total || [] },
-    { label: 'Unbonding', icon: 'mdi-account-arrow-right', iconClass: 'text-error', backgroundClass: 'bg-error', coins: unbondingCoins },
-  ];
-
-  return categories.map((category) => ({
-    ...category,
-    amount: category.coins.reduce((total, coin) => total + format.tokenAmountNumber(coin), 0),
-    value: category.coins.reduce((total, coin) => total + format.tokenValueNumber(coin), 0),
-  }));
-});
-
-const totalAmount = computed(() => {
-  return assetCategories.value.reduce((total, category) => total + category.amount, 0);
-});
-
-const totalValue = computed(() => {
-  return format.formatNumber(assetCategories.value.reduce((total, category) => total + category.value, 0), '0,0.00');
-});
-
 function loadAccount(address: string) {
   blockchain.rpc.getAuthAccount(address).then((x) => {
     account.value = x.account;
@@ -116,10 +97,6 @@ function updateEvent() {
   loadAccount(props.address);
 }
 
-function toggleAssetCategory(label: string) {
-  expandedAssetCategory.value = expandedAssetCategory.value === label ? null : label;
-}
-
 async function copyAddress() {
   await navigator.clipboard.writeText(props.address);
   addressCopied.value = true;
@@ -130,10 +107,6 @@ async function copyPublicKey(value: string) {
   await navigator.clipboard.writeText(value);
   publicKeyCopied.value = true;
   window.setTimeout(() => (publicKeyCopied.value = false), 1200);
-}
-
-function chooseStakingAction(validatorAddress = '') {
-  stakingActionDialog.value?.open(validatorAddress);
 }
 
 function mapAmount(events: { type: string; attributes: { key: string; value: string }[] }[]) {
@@ -195,137 +168,38 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
       <div class="flex justify-between">
         <h2 class="card-title mb-4">{{ $t('account.assets') }}</h2>
         <!-- button -->
-        <div class="flex justify-end mb-4 pr-5">
-          <label for="send" class="btn btn-primary btn-sm mr-2" @click="dialog.open('send', {}, updateEvent)">{{
+        <div v-if="isOwner" class="mb-4 flex gap-2">
+          <label for="send" class="btn btn-primary btn-sm" @click="dialog.open('send', {}, updateEvent)">{{
             $t('account.btn_send')
           }}</label>
-          <button
-            type="button"
-            class="btn btn-primary btn-sm mr-2"
-            @click="chooseStakingAction()"
-          >
+          <button type="button" class="btn btn-accent btn-sm"
+            @click="dialog.open('delegate', {}, updateEvent)">
             {{ $t('account.btn_delegate') }}
           </button>
         </div>
       </div>
-      <div class="mt-4">
-        <div>
-          <div>
-            <div v-for="category in assetCategories" :key="category.label" class="mb-2">
-              <button
-                type="button"
-                class="flex w-full items-center rounded px-4 py-1 text-left hover:bg-active"
-                :aria-expanded="expandedAssetCategory === category.label"
-                @click="toggleAssetCategory(category.label)"
-              >
-                <div class="w-9 h-9 rounded overflow-hidden flex items-center justify-center relative mr-4">
-                  <Icon :icon="category.icon" :class="category.iconClass" size="20" />
-                  <div class="absolute top-0 bottom-0 left-0 right-0 opacity-20" :class="category.backgroundClass"></div>
-                </div>
-                <div class="flex-1">
-                  <div class="text-sm font-semibold">{{ category.label }}</div>
-                  <div class="text-xs">{{ format.calculatePercent(category.amount, totalAmount) }}</div>
-                </div>
-                <div class="text-xs truncate relative py-1 px-3 rounded-full w-fit text-primary dark:invert mr-2">
-                  <span class="inset-x-0 inset-y-0 opacity-10 absolute bg-primary dark:invert text-sm"></span>
-                  ${{ format.formatNumber(category.value, '0,0.[00]') }}
-                </div>
-                <Icon
-                  icon="mdi-chevron-down"
-                  class="text-base-content/60 transition-transform"
-                  :class="{ 'rotate-180': expandedAssetCategory === category.label }"
-                />
-              </button>
-              <div v-if="expandedAssetCategory === category.label" class="ml-4 mr-4 border-l border-base-300 pl-4 py-2">
-                <div v-if="category.coins.length === 0" class="text-xs text-base-content/60">No assets</div>
-                <div v-for="(coin, index) in category.coins" :key="`${coin.denom}-${index}`" class="flex items-center justify-between py-1 text-xs">
-                  <div class="flex items-center">
-                    <div class="relative mr-2 flex h-6 w-6 items-center justify-center overflow-hidden rounded">
-                      <Icon :icon="category.icon" :class="category.iconClass" size="14" />
-                      <div class="absolute inset-0 opacity-20" :class="category.backgroundClass"></div>
-                    </div>
-                    <span>{{ format.formatToken(coin) }}</span>
-                  </div>
-                  <span class="text-base-content/70">${{ format.tokenValue(coin) }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            class="mt-4 text-lg font-semibold mr-5 pl-5 border-t pt-4 text-right"
-          >
-            {{ $t('account.total_value') }}: ${{ totalValue }}
-          </div>
-        </div>
-      </div>
+      <AssetBalances :balances="balances" :delegations="delegations" :rewards="rewards" :unbonding="unbonding" />
     </div>
 
     <!-- Delegations -->
-    <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
-      <div class="mb-4 flex items-center justify-between gap-4">
+    <div class="mb-4 rounded bg-base-100 px-4 pt-3 pb-2 shadow">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 class="card-title">{{ $t('account.delegations') }}</h2>
-        <label
-          for="withdraw"
-          class="btn btn-primary btn-sm"
-          @click="dialog.open('withdraw', {}, updateEvent)"
-        >
-          Withdraw All Rewards
-        </label>
+        <button v-if="isOwner && hasRewards" type="button" class="btn btn-accent btn-sm" @click="claimAll">
+          {{ $t('account.claim_all_rewards') }}
+        </button>
+        <RouterLink v-else :to="`/${chain}/staking`" class="text-sm underline underline-offset-4">
+          {{ $t('account.view_validators') }}
+        </RouterLink>
       </div>
-      <div class="overflow-hidden rounded-lg bg-base-100">
-        <table class="table w-full text-sm">
-          <thead class="bg-base-200">
-            <tr>
-              <th class="py-3">{{ $t('account.validator') }}</th>
-              <th class="py-3">{{ $t('account.delegation') }}</th>
-              <th class="py-3">{{ $t('account.rewards') }}</th>
-            </tr>
-          </thead>
-          <tbody class="text-sm">
-            <tr v-if="delegations.length === 0">
-              <td colspan="10">
-                <div class="text-center">{{ $t('account.no_delegations') }}</div>
-              </td>
-            </tr>
-            <tr
-              v-for="(v, index) in delegations"
-              :key="index"
-              class="hover:bg-active"
-            >
-              <td class="text-primary py-3">
-                <RouterLink :to="`/${chain}/staking/${v.delegation.validator_address}`" @click.stop>{{
-                  format.validatorFromBech32(v.delegation.validator_address) || v.delegation.validator_address
-                }}</RouterLink>
-              </td>
-              <td class="py-3">
-                <button
-                  type="button"
-                  class="verona-action-link text-left"
-                  @click="chooseStakingAction(v.delegation.validator_address)"
-                >
-                  {{ format.formatToken(v.balance, true, '0,0.[000000]') }}
-                </button>
-              </td>
-              <td class="py-3">
-                <label
-                  for="withdraw"
-                  class="verona-action-link cursor-pointer"
-                  @click="dialog.open('withdraw', { validator_address: v.delegation.validator_address }, updateEvent)"
-                >
-                  {{
-                    format.formatTokens(
-                      rewards?.rewards?.find((x) => x.validator_address === v.delegation.validator_address)?.reward
-                    )
-                  }}
-                </label>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <div v-if="!delegations.length" class="py-4 text-center text-sm">{{ $t('account.no_delegations') }}</div>
+      <StakePosition
+        v-for="entry in delegations" :key="entry.delegation.validator_address"
+        class="border-t border-base-300" :owner="address" :position="entry"
+        :rewards="rewards.rewards?.find(item => item.validator_address === entry.delegation.validator_address)?.reward"
+        :on-confirmed="updateEvent"
+      />
     </div>
-
-    <StakingActionDialog ref="stakingActionDialog" :on-confirmed="updateEvent" />
 
     <!-- Unbonding Delegations -->
     <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow" v-if="unbonding && unbonding.length > 0">
@@ -588,17 +462,6 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
 
 <route>
 {
-  meta: { titleKey: 'account.acc' }
+  meta: { titleKey: 'account.acc', remountOnPathChange: true }
 }
 </route>
-
-<style scoped>
-.verona-action-link {
-  color: #4cb1df;
-}
-
-.verona-action-link:hover {
-  color: #b56135;
-  text-decoration: underline;
-}
-</style>
