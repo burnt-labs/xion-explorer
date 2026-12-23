@@ -35,6 +35,7 @@ export function convertFromLocal(lc: LocalChainConfig): ChainConfig {
       symbol: x.symbol,
       logo_URIs: { svg: x.logo },
       coingecko_id: x.coingecko_id,
+      price_reference: x.price_reference,
       denom_aliases: x.denom_aliases || (x.base.startsWith('ibc/')
         ? {
             [x.base]: `${Number(x.exponent) === 6 ? 'u' : ''}${x.symbol.toLowerCase()}`,

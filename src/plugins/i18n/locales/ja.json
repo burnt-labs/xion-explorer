@@ -93,6 +93,7 @@
     "unit_price": "単価",
     "usd_value": "評価額 (USD)",
     "priced_subtotal": "価格取得分の小計 · {total} 件中 {count} 件",
+    "price_reference": "{symbol} に基づく推定値",
     "price_each": "単価 {price}",
     "no_quote": "価格なし",
     "token_balance": "残高",

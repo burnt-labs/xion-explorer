@@ -31,9 +31,15 @@ test('use Verona’s market and the exact verUSD base without assuming a peg', (
     );
     assert.equal(usd.symbol, 'verUSD');
     assert.equal(usd.exponent, '6');
-    assert.equal(usd.coingecko_id, undefined);
+    assert.equal(usd.coingecko_id, network === main ? 'stable-coin-2' : undefined);
+    assert.equal(usd.price_reference, network === main ? 'SBC' : undefined);
     assert.ok(usd.logo.endsWith('/verusd.svg'));
   }
+  const sbc = main.assets.find((a) => a.base.endsWith('/sbc'));
+  assert.equal(sbc.coingecko_id, 'stable-coin-2');
+  assert.equal(sbc.price_reference, undefined);
+  assert.equal(main.assets.find((a) => a.symbol === 'ELYS').coingecko_id, 'elys-network');
+  assert.equal(main.assets.find((a) => a.symbol === 'USDC').coingecko_id, 'usd-coin');
   assert.equal(
     main.assets.find((a) => a.symbol === 'axlUSDC').coingecko_id,
     'axlusdc'

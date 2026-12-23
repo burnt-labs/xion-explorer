@@ -93,6 +93,7 @@
     "unit_price": "Unit price",
     "usd_value": "Value (USD)",
     "priced_subtotal": "Priced subtotal · {count} of {total} assets",
+    "price_reference": "Estimate based on {symbol}",
     "price_each": "{price} each",
     "no_quote": "No quote",
     "token_balance": "Balance",

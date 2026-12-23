@@ -93,6 +93,7 @@
     "unit_price": "단가",
     "usd_value": "가치 (USD)",
     "priced_subtotal": "가격 확인 소계 · 전체 {total}개 중 {count}개",
+    "price_reference": "{symbol} 기준 추정치",
     "price_each": "개당 {price}",
     "no_quote": "가격 없음",
     "token_balance": "잔액",

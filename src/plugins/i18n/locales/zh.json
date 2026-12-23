@@ -90,6 +90,7 @@
     "unit_price": "单价",
     "usd_value": "价值 (USD)",
     "priced_subtotal": "已定价资产小计 · {count}/{total} 项",
+    "price_reference": "参考 {symbol} 估算",
     "price_each": "每枚 {price}",
     "no_quote": "暂无报价",
     "token_balance": "余额",

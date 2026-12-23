@@ -21,6 +21,7 @@ export enum EndpointType {
 
 export interface Chain extends RegistryChain {}
 export interface Asset extends RegistryAsset {
+  price_reference?: string;
   denom_aliases?: Record<string, string>;
 }
 export interface Endpoint extends RegistryEndPoint {}
@@ -40,6 +41,7 @@ export interface LocalChainConfig {
   assets: {
     base: string;
     coingecko_id: string;
+    price_reference?: string;
     denom_aliases?: Record<string, string>;
     denom_units?: { denom: string; exponent: number }[];
     exponent: string;

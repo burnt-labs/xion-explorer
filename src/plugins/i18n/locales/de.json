@@ -93,6 +93,7 @@
     "unit_price": "Stückpreis",
     "usd_value": "Wert (USD)",
     "priced_subtotal": "Zwischensumme · {count} von {total} bewertet",
+    "price_reference": "Schätzung auf Basis von {symbol}",
     "price_each": "je {price}",
     "no_quote": "Kein Kurs",
     "token_balance": "Bestand",

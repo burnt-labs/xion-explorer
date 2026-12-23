@@ -93,6 +93,7 @@
     "unit_price": "Precio unitario",
     "usd_value": "Valor (USD)",
     "priced_subtotal": "Subtotal · {count} de {total} con precio",
+    "price_reference": "Estimación basada en {symbol}",
     "price_each": "{price} por unidad",
     "no_quote": "Sin precio",
     "token_balance": "Saldo",

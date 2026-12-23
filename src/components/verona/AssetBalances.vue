@@ -82,7 +82,7 @@ const holdings = computed(() => {
       label: labels[index], amount: quantity(value), share: percentage(value, total),
       visible: !value.isZero(),
     })).filter(part => part.visible);
-    return { denom, symbol, logo, quote, value, parts, amount: quantity(total), full: total.toFixed(), native: denom === bond };
+    return { denom, symbol, logo, quote, reference: asset?.price_reference, value, parts, amount: quantity(total), full: total.toFixed(), native: denom === bond };
   }).sort((a, b) => Number(b.native) - Number(a.native) || Number(Boolean(b.quote)) - Number(Boolean(a.quote)) || a.denom.localeCompare(b.denom));
 });
 const split = computed(() => holdings.value.some(row => row.parts.length > 1));
@@ -122,6 +122,9 @@ const asOf = computed(() => {
             <div class="min-w-0">
               <div class="balance font-semibold" :title="row.full + ' ' + row.denom">
                 {{ row.amount }} <span>{{ row.symbol }}</span>
+              </div>
+              <div v-if="row.quote && row.reference" class="text-xs text-base-content/75">
+                {{ $t('account.price_reference', {symbol: row.reference}) }}
               </div>
               <div v-if="!row.symbol" class="break-all text-xs text-base-content/75">{{ row.denom }}</div>
               <div v-if="row.parts.length === 1" class="text-xs text-base-content/75">{{ $t('account.' + row.parts[0].label) }}</div>

@@ -132,6 +132,8 @@
     {
       "base": "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/verusd",
       "symbol": "verUSD",
+      "coingecko_id": "stable-coin-2",
+      "price_reference": "SBC",
       "exponent": "6",
       "denom_aliases": {
         "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/verusd": "uverusd",
@@ -142,6 +144,7 @@
     {
       "base": "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/sbc",
       "symbol": "SBC",
+      "coingecko_id": "stable-coin-2",
       "exponent": "6",
       "denom_aliases": {
         "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/sbc": "usbc",
@@ -242,6 +245,7 @@
     {
       "base": "ibc/DBE9697AC1044255A305A2034AD360B4152632BFBFB5785234731F60196B9645",
       "symbol": "ELYS",
+      "coingecko_id": "elys-network",
       "exponent": "6",
       "logo": "https://raw.githubusercontent.com/cosmos/chain-registry/master/elys/images/elys.png"
     },

@@ -88,6 +88,7 @@
     "unit_price": "Harga satuan",
     "usd_value": "Nilai (USD)",
     "priced_subtotal": "Subtotal · {count} dari {total} aset memiliki harga",
+    "price_reference": "Estimasi berdasarkan {symbol}",
     "price_each": "{price} per unit",
     "no_quote": "Tanpa harga",
     "token_balance": "Saldo",
