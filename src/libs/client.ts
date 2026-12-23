@@ -215,10 +215,9 @@ export class CosmosRestClient extends BaseRestClient<RequestRegistry> {
     const query = key ? `?pagination.key=${encodeURIComponent(key)}` : '';
     return this.request(this.registry.staking_delegator_unbonding_delegations, { delegator_addr }, query);
   }
-  async getStakingDelegatorValidators(delegator_addr: string) {
-    return this.request(this.registry.staking_delegator_validators, {
-      delegator_addr,
-    });
+  async getStakingDelegatorValidators(delegator_addr: string, key?: string) {
+    const query = key ? `?pagination.key=${encodeURIComponent(key)}` : '';
+    return this.request(this.registry.staking_delegator_validators, { delegator_addr }, query);
   }
   async getStakingParams() {
     return this.request(this.registry.staking_params, {});
