@@ -2,6 +2,11 @@
 import { computed, ref, watch } from 'vue';
 import { CosmosRestClient } from '@/libs/client';
 import { accountPages } from '@/libs/verona-account-pages';
+import {
+  portfolioBalances,
+  portfolioValue,
+  portfolioShare,
+} from '@/libs/verona-portfolio';
 import { freshQuote } from '@/libs/verona-prices';
 import { usePriceClock } from '@/composables/usePriceClock';
 import {
@@ -71,53 +76,38 @@ async function loadAccounts() {
 }
 loadAccounts();
 
-const quantities = computed(() => {
-  const totals = new Map<string, number>();
-  for (const { denom, amount } of holdings.value) {
-    if (Number(amount) > 0)
-      totals.set(denom, (totals.get(denom) || 0) + Number(amount));
-  }
-  return totals;
-});
-const priced = computed(() => {
-  const assets = chainStore.current?.assets || [];
-  return [...quantities.value.entries()]
-    .flatMap(([denom, amount]) => {
-      const matches = assets.filter((a) => a.base === denom);
-      const asset = matches.length === 1 ? matches[0] : undefined;
-      const id = asset?.coingecko_id;
-      if (!asset || !id) return [];
-      const quote = dashboard.prices[id];
+const balances = computed(() =>
+  portfolioBalances(holdings.value, chainStore.current?.assets || [])
+);
+const rows = computed(() =>
+  balances.value
+    .map((balance) => {
+      const { id, amount } = balance;
+      const quote = id ? dashboard.prices[id] : undefined;
       const price = quote?.[currency.value];
       const change = quote?.[currency.value + '_24h_change'];
       if (
+        !id ||
         !freshQuote(quote, now.value) ||
         !Number.isFinite(price) ||
         price <= 0
-      )
-        return [];
-      const qty =
-        amount /
-        10 ** Math.max(...asset.denom_units.map((u) => Number(u.exponent)));
-      const value = price * qty;
-      return [
-        {
-          denom,
-          id,
-          qty,
-          value,
-          symbol: asset.symbol,
-          reference: asset.price_reference,
-          logo: asset.logo_URIs?.svg || asset.logo_URIs?.png,
-          change:
-            Number.isFinite(change) && change > -100
-              ? (value * change) / (100 + change)
-              : null,
-        },
-      ];
+      ) {
+        return { ...balance, value: null };
+      }
+      const value = amount.times(price).toNumber();
+      return {
+        ...balance,
+        id,
+        value,
+        change:
+          Number.isFinite(change) && change > -100
+            ? (value * change) / (100 + change)
+            : null,
+      };
     })
-    .sort((a, b) => b.value - a.value);
-});
+    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
+);
+const priced = computed(() => rows.value.filter((row) => row.value !== null));
 const totalValue = computed(() =>
   priced.value.reduce((sum, row) => sum + row.value, 0)
 );
@@ -176,7 +166,8 @@ const changeData = computed(() => [
     name: 'USD',
     data: dates.value.map((day) =>
       priced.value.reduce(
-        (sum, row) => sum + row.qty * history.value[row.id][day],
+        (sum, row) =>
+          sum + row.amount.times(history.value[row.id][day]).toNumber(),
         0
       )
     ),
@@ -209,16 +200,16 @@ const changeData = computed(() => [
       <div v-if="priced.length" class="text-right">
         <div>
           {{
-            priced.length === quantities.size
+            priced.length === balances.length
               ? $t('account.total_value')
               : $t('account.priced_subtotal', {
                   count: priced.length,
-                  total: quantities.size,
+                  total: balances.length,
                 })
           }}
         </div>
         <div class="text-success font-bold">
-          {{ currencySign }} {{ format.formatNumber(totalValue, '0,0.[00]') }}
+          {{ portfolioValue(totalValue, currencySign) }}
         </div>
         <div
           v-if="totalChangeIn24 !== null"
@@ -242,7 +233,7 @@ const changeData = computed(() => [
           {{ $t('account.retry') }}
         </button>
       </p>
-      <p v-else-if="!quantities.size" class="p-4">
+      <p v-else-if="!balances.length" class="p-4">
         {{ $t('account.empty_assets') }}
       </p>
       <p v-else-if="dashboard.priceStatus === 'testnet'" class="p-4">
@@ -274,36 +265,57 @@ const changeData = computed(() => [
           />
         </div>
       </div>
-      <div v-if="priced.length" class="overflow-x-auto mt-4">
+      <div v-if="balances.length" class="overflow-x-auto mt-4">
         <table class="table w-full">
           <thead class="bg-base-200">
             <tr>
               <th>Token</th>
-              <th class="text-right">Value</th>
-              <th class="text-right">Percent</th>
+              <th v-if="priced.length" class="text-right">Value</th>
+              <th v-if="priced.length" class="hidden text-right sm:table-cell">
+                Percent
+              </th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="x in priced" :key="x.denom">
+            <tr v-for="x in rows" :key="x.denom" :data-denom="x.denom">
               <td>
                 <div class="flex gap-1 text-xs items-center">
-                  <div class="avatar">
+                  <div class="avatar shrink-0">
                     <div class="mask mask-squircle w-6 h-6 mr-2">
                       <img :src="x.logo" alt="" />
                     </div>
                   </div>
-                  <span class="font-bold text-lg">{{ x.symbol }}</span>
-                  <span v-if="x.reference">{{
-                    $t('account.price_reference', { symbol: x.reference })
-                  }}</span>
+                  <div
+                    class="min-w-0 whitespace-normal [overflow-wrap:anywhere]"
+                  >
+                    <span class="font-bold">{{ x.symbol }}</span>
+                    <div class="tabular-nums" :title="x.amount.toFixed()">
+                      {{ x.amount.toFormat() }}
+                    </div>
+                    <div v-if="x.value !== null && x.reference">
+                      {{
+                        $t('account.price_reference', { symbol: x.reference })
+                      }}
+                    </div>
+                  </div>
                 </div>
               </td>
-              <td class="text-right">
-                {{ currencySign }}{{ format.formatNumber(x.value, '0,0.[00]') }}
-              </td>
-              <td class="text-right">
-                {{ format.percent(x.value / totalValue) }}
-              </td>
+              <template v-if="priced.length">
+                <td class="text-right tabular-nums">
+                  <template v-if="x.value !== null">
+                    <span>{{ portfolioValue(x.value, currencySign) }}</span>
+                    <span class="block text-xs text-base-content/75 sm:hidden">
+                      {{ portfolioShare(x.value, totalValue) }}
+                    </span>
+                  </template>
+                  <span v-else>{{ $t('account.no_quote') }}</span>
+                </td>
+                <td class="hidden text-right tabular-nums sm:table-cell">
+                  {{
+                    x.value !== null ? portfolioShare(x.value, totalValue) : '—'
+                  }}
+                </td>
+              </template>
             </tr>
           </tbody>
         </table>
