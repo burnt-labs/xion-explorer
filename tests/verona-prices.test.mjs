@@ -1,15 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { freshQuote, fetchQuotes } from '../src/libs/verona-prices.ts';
+import {
+  nextQuoteCheck,
+  freshQuote,
+  fetchQuotes,
+  fetchMarket,
+} from '../src/libs/verona-prices.ts';
 import main from '../chains/mainnet/verona.json' with { type: 'json' };
 import testnet from '../chains/testnet/verona.json' with { type: 'json' };
 
 const quote = { usd: 0.0837, last_updated_at: Math.floor(Date.now() / 1000) };
 const now = quote.last_updated_at * 1000;
 const endpoint = main.price_url;
+const cache = {
+  status: 'MISS',
+  expires_at: new Date(Date.now() + 300000).toISOString(),
+};
 
 test('use Verona’s market and the exact verUSD base without assuming a peg', () => {
-  assert.equal(new URL(endpoint).hostname, 'api.coingecko.com');
+  assert.equal(new URL(endpoint).hostname, 'coingecko-proxy.burnt.com');
   assert.equal(testnet.price_url, undefined);
   for (const network of [main, testnet]) {
     assert.equal(
@@ -41,12 +50,12 @@ test('only accept finite positive prices and recent Unix seconds', () => {
     3.5,
     now,
     quote.last_updated_at + 61,
-    quote.last_updated_at - 600,
+    quote.last_updated_at - 1080,
   ]) {
     assert.equal(freshQuote({ ...quote, last_updated_at: time }, now), false);
   }
   assert.equal(freshQuote(undefined, now), false);
-  assert.ok(freshQuote(quote, now + 599999));
+  assert.ok(freshQuote(quote, now + 1079999));
   assert.ok(freshQuote(quote, now - 60000));
 });
 
@@ -58,7 +67,7 @@ test('one batched, address-free request retains only valid requested prices and 
     async (url, init) => {
       assert.equal(url.origin + url.pathname, endpoint);
       assert.deepEqual(Object.fromEntries(url.searchParams), {
-        ids: 'verona,osmosis,usd-coin',
+        ids: 'osmosis,usd-coin,verona',
         vs_currencies: 'usd,cny',
         include_last_updated_at: 'true',
         include_24hr_change: 'true',
@@ -67,13 +76,17 @@ test('one batched, address-free request retains only valid requested prices and 
       assert.equal(init.referrerPolicy, 'no-referrer');
       assert.ok(init.signal);
       return Response.json({
+        _cache: cache,
         verona,
         osmosis: { ...quote, usd: 0 },
         extra: quote,
       });
     }
   );
-  assert.deepEqual(result, { verona });
+  assert.deepEqual(result, {
+    quotes: { verona },
+    expiresAt: Date.parse(cache.expires_at),
+  });
 });
 
 test('fail closed on upstream HTTP, invalid JSON, missing quotes and connection failures', async () => {
@@ -85,7 +98,11 @@ test('fail closed on upstream HTTP, invalid JSON, missing quotes and connection 
       /HTTP/
     );
   }
-  for (const response of [null, { error: 'Unauthorized' }, { verona: {} }]) {
+  for (const response of [
+    null,
+    { error: 'Unauthorized' },
+    { _cache: cache, verona: {} },
+  ]) {
     await assert.rejects(
       fetchQuotes(endpoint, ['verona'], async () => Response.json(response)),
       /No current/
@@ -100,5 +117,52 @@ test('fail closed on upstream HTTP, invalid JSON, missing quotes and connection 
       throw new Error('offline');
     }),
     /offline/
+  );
+});
+
+test('reject stale or unverified HTTP 200 responses, even with recent price timestamps', async () => {
+  for (const _cache of [
+    undefined,
+    { ...cache, status: 'STALE' },
+    { ...cache, status: 'ERROR' },
+    { ...cache, expires_at: new Date(0).toISOString() },
+    { ...cache, expires_at: 'invalid' },
+  ]) {
+    await assert.rejects(
+      fetchQuotes(endpoint, ['verona'], async () =>
+        Response.json({ verona: quote, _cache })
+      ),
+      /No current proxy response/
+    );
+  }
+  const data = await fetchQuotes(endpoint, ['verona'], async () =>
+    Response.json({ verona: quote, _cache: { ...cache, status: 'HIT' } })
+  );
+  assert.deepEqual(data, {
+    quotes: { verona: quote },
+    expiresAt: Date.parse(cache.expires_at),
+  });
+});
+
+test('check for a new snapshot on each UTC quarter hour', () => {
+  const start = Date.UTC(2026, 11, 23, 2, 15);
+  assert.equal(nextQuoteCheck(start - 1), start);
+  assert.equal(nextQuoteCheck(start), start + 900000);
+  assert.equal(nextQuoteCheck(start + 899999), start + 900000);
+  assert.ok(freshQuote(quote, now + 900000));
+});
+
+test('coin and chart endpoints carry HTTP cache headers instead of a snapshot', async () => {
+  const url = new URL('/api/v3/coins/verona/market_chart', endpoint);
+  const prices = { prices: [[now, 0.087]] };
+  const response = await fetchMarket(url, async () =>
+    Response.json(prices, {
+      headers: { 'cache-control': 'public, max-age=900' },
+    })
+  );
+  assert.deepEqual(response.data, prices);
+  await assert.rejects(
+    fetchMarket(url, async () => Response.json(prices)),
+    /Missing market cache policy/
   );
 });

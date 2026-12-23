@@ -3,7 +3,8 @@ import { get } from '@/libs/http';
 import type { ChainConfig, DirectoryChainConfig, Endpoint, LocalChainConfig } from '@/types/chaindata';
 import { ConfigSource, NetworkType } from '@/types/chaindata';
 import { useBlockchain } from './useBlockchain';
-import { fetchQuotes, refreshAfter, type PriceStatus } from '@/libs/verona-prices';
+import { coingeckoUrl } from './useCoinGecko';
+import { fetchQuotes, nextQuoteCheck, type PriceStatus } from '@/libs/verona-prices';
 import localChainConfig from '@verona-chain-config';
 
 const veronaNetwork = __VERONA_ENVIRONMENT__.network === 'testnet' ? NetworkType.Testnet : NetworkType.Mainnet;
@@ -163,7 +164,7 @@ export const useDashboard = defineStore('dashboard', {
       chains: {} as Record<string, ChainConfig>,
       prices: {} as Record<string, any>,
       priceStatus: 'idle' as PriceStatus,
-      priceRequestedAt: 0,
+      nextPriceRefresh: 0,
       coingecko: {} as Record<string, { coinId: string; exponent: number; symbol: string }>,
     };
   },
@@ -179,7 +180,7 @@ export const useDashboard = defineStore('dashboard', {
     },
     async loadingPrices(force = false) {
       if (this.priceStatus === 'loading') return;
-      if (!force && Date.now() - this.priceRequestedAt < refreshAfter) return;
+      if (!force && Date.now() < this.nextPriceRefresh) return;
       const ids: string[] = [];
       for (const { assets } of Object.values(this.chains)) {
         for (const asset of assets) {
@@ -196,11 +197,14 @@ export const useDashboard = defineStore('dashboard', {
         this.priceStatus = 'testnet';
         return;
       }
-      this.priceRequestedAt = Date.now();
+      this.nextPriceRefresh = nextQuoteCheck(Date.now());
       this.priceStatus = 'loading';
       try {
-        if (!localChainConfig.price_url) throw new Error('Missing price URL');
-        this.prices = await fetchQuotes(localChainConfig.price_url, ids);
+        if (!coingeckoUrl || !localChainConfig.price_url) throw new Error('Missing price URL');
+        const endpoint = new URL(new URL(localChainConfig.price_url).pathname, coingeckoUrl);
+        const { quotes, expiresAt } = await fetchQuotes(endpoint.href, ids);
+        this.prices = quotes;
+        this.nextPriceRefresh = Math.min(expiresAt, this.nextPriceRefresh);
         this.priceStatus = 'ready';
       } catch (error) {
         this.prices = {};

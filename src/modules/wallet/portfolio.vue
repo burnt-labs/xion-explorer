@@ -7,7 +7,7 @@ import { computed } from 'vue';
 import { useBaseStore, useBlockchain, useFormatter, useStorageStore } from '@/stores';
 import DonutChart from '@/components/charts/DonutChart.vue';
 import ApexCharts from 'vue3-apexcharts';
-import { get } from '@/libs';
+import { proxyMarket } from '@/stores/verona/useCoinGecko';
 import { getMarketPriceChartConfig } from '@/components/charts/apexChartConfig';
 
 const format = useFormatter();
@@ -159,16 +159,22 @@ const tokenList = computed(() => {
   return list.filter((x) => x.value > 0).sort((a, b) => b.value - a.value);
 });
 
-function loadPrice() {
+async function loadPrice() {
+  if (__VERONA_ENVIRONMENT__.network === 'testnet') return;
   localStorage.setItem('currency', currency.value);
-  const ids = Object.values(tokenQty.value)
-    .map((x) => x.coinId)
-    .join(',');
-  get(
-    `https://api.coingecko.com/api/v3/coins/markets?vs_currency=${currency.value}&ids=${ids}&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=14d&locale=en`
-  ).then((res) => {
-    prices.value = res;
+  const ids = [...new Set(Object.values(tokenQty.value).map((x) => x.coinId).filter(Boolean))].sort();
+  if (!ids.length) return;
+  const query = new URLSearchParams({
+    vs_currency: currency.value, ids: ids.join(','), order: 'market_cap_desc',
+    per_page: '100', page: '1', sparkline: 'true', price_change_percentage: '14d', locale: 'en',
   });
+  try {
+    const data = await proxyMarket<Record<string, (typeof prices.value)[number]>>('coins/markets?' + query);
+    prices.value = Object.values(data);
+  } catch (error) {
+    prices.value = [];
+    console.warn('Portfolio prices unavailable', error);
+  }
 }
 const totalChangeIn24 = computed(() => {
   return Object.values(tokenQty.value)

@@ -5,7 +5,7 @@
   "registry_name": "Verona",
   "coingecko": "xion",
   "network_type": "mainnet",
-  "price_url": "https://api.coingecko.com/api/v3/simple/price",
+  "price_url": "https://coingecko-proxy.burnt.com/api/v3/simple/price",
   "rpc": [
     {
       "address": "https://rpc.xion-mainnet-1.burnt.com",
