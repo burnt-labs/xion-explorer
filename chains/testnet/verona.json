@@ -19,6 +19,12 @@
       "provider": "ITRocket"
     }
   ],
+  "uptime_rpc": [
+    {
+      "address": "https://testnet-2-rpc.xion-api.com",
+      "provider": "Lavender.Five"
+    }
+  ],
   "api": [
     {
       "address": "https://api.xion-testnet-2.burnt.com",

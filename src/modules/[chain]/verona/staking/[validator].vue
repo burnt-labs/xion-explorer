@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectWalletButton from '@/components/verona/ConnectWalletButton.vue';
 import { computed, ref, watch } from 'vue';
 import { useBlockchain, useTxDialog, useWalletStore } from '@/stores';
 import { operatorAddressToAccount } from '@/libs';
@@ -62,11 +63,7 @@ watch([() => wallet.currentAddress, () => props.validator, () => props.chain, re
     </div>
     <ValidatorPage :key="validator" :validator="validator" :chain="chain">
       <template #delegate-action="{ validator: current }">
-        <label v-if="!wallet.currentAddress" for="VeronaConnectWallet"
-          class="btn btn-accent btn-sm" role="button" tabindex="0"
-          @keydown.enter.prevent="($event.currentTarget as HTMLLabelElement).click()" @keydown.space.prevent="($event.currentTarget as HTMLLabelElement).click()">
-          {{ $t('account.connect_wallet') }}
-        </label>
+        <ConnectWalletButton v-if="!wallet.currentAddress" />
         <button v-else-if="!position && state === 'ready' && current.operator_address === validator && !current.jailed && current.status === 'BOND_STATUS_BONDED'"
           type="button" class="btn btn-accent btn-sm"
           @click="dialog.open('delegate', { validator_address: validator }, refresh)">

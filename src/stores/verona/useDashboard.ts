@@ -62,6 +62,8 @@ export function convertFromLocal(lc: LocalChainConfig): ChainConfig {
   conf.endpoints = {
     rest: apiConverter(lc.api),
     rpc: apiConverter(lc.rpc),
+    // Monitoring-only endpoints must never be used to sign or broadcast.
+    publicRpc: lc.uptime_rpc && [...apiConverter(lc.rpc), ...lc.uptime_rpc],
     grpc: apiConverter(lc.grpc),
   };
   if (lc.provider_chain) {

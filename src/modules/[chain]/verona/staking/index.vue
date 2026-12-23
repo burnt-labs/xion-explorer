@@ -261,7 +261,6 @@ loadAvatars();
 </script>
 <template>
   <div>
-    <h1 class="mb-3 text-2xl font-semibold md:hidden">{{ $t('module.staking') }}</h1>
     <div class="network-metrics bg-base-100 rounded-lg grid grid-cols-2 md:grid-cols-4 gap-3 p-4 mb-4">
       <div class="flex">
         <span>
@@ -316,7 +315,7 @@ loadAvatars();
     <div>
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <h2 class="card-title">{{ $t('module.validators') }}</h2>
+          <h1 class="card-title">{{ $t('module.staking') }}</h1>
           <span v-if="tab === 'active' || tab === 'inactive'" class="text-sm tabular-nums text-base-content/75">
             {{ list.length }}<template v-if="tab === 'active' && staking.params.max_validators"> / {{ staking.params.max_validators }}</template>
           </span>
@@ -446,8 +445,13 @@ loadAvatars();
                       class="btn btn-sm btn-accent normal-case"
                       @click.stop="dialog.open('delegate', { validator_address: v.operator_address })"
                     >{{ $t('account.btn_delegate') }}</button>
-                    <button v-else type="button" class="btn btn-sm normal-case"
-                      @click.stop="openValidator(v.operator_address)">{{ $t('account.view_validator') }}</button>
+                    <button
+                      v-else
+                      type="button"
+                      class="btn btn-sm normal-case whitespace-nowrap"
+                      :aria-label="`${$t('account.view_validator')} ${v.description?.moniker || v.operator_address}`"
+                      @click.stop="openValidator(v.operator_address)"
+                    >{{ $t('account.view') }}</button>
                   </div>
                 </td>
               </tr>

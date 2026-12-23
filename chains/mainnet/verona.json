@@ -12,6 +12,32 @@
       "provider": "🔥BurntLabs🔥"
     }
   ],
+  "uptime_rpc": [
+    {
+      "address": "https://verona-rpc.polkachu.com",
+      "provider": "Polkachu"
+    },
+    {
+      "address": "https://xion-rpc.lavenderfive.com",
+      "provider": "Lavender.Five"
+    },
+    {
+      "address": "https://rpc-burnt.imperator.co",
+      "provider": "Imperator"
+    },
+    {
+      "address": "https://xion-mainnet-rpc.autostake.com",
+      "provider": "AutoStake"
+    },
+    {
+      "address": "https://rpc.xion.nodestake.org",
+      "provider": "NodeStake"
+    },
+    {
+      "address": "https://xion-rpc.kingnodes.com",
+      "provider": "kingnodes"
+    }
+  ],
   "api": [
     {
       "address": "https://api.xion-mainnet-1.burnt.com",

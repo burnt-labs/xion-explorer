@@ -54,6 +54,7 @@ export interface LocalChainConfig {
   theme_color?: string;
   min_tx_fee: string;
   rpc: string[] | Endpoint[];
+  uptime_rpc?: Endpoint[];
   sdk_version: string;
   registry_name?: string;
   features?: string[];
@@ -123,6 +124,7 @@ export interface ChainConfig {
   endpoints: {
     rest?: Endpoint[];
     rpc?: Endpoint[];
+    publicRpc?: Endpoint[];
     grpc?: Endpoint[];
   };
   logo: string;
