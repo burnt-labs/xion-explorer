@@ -90,8 +90,9 @@ export class CosmosRestClient extends BaseRestClient<RequestRegistry> {
     const query = key ? `?pagination.key=${encodeURIComponent(key)}` : '';
     return this.request(this.registry.bank_balances_address, { address }, query);
   }
-  async getBankDenomMetadata() {
-    return this.request(this.registry.bank_denoms_metadata, {});
+  async getBankDenomMetadata(page?: PageRequest) {
+    const query = page ? `?${page.toQueryString()}` : '';
+    return this.request(this.registry.bank_denoms_metadata, {}, query);
   }
   async getBankSupply(page?: PageRequest) {
     if (!page) page = new PageRequest();

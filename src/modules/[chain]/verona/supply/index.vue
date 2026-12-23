@@ -1,194 +1,220 @@
-<script lang="ts" setup>
-import { computed, ref } from '@vue/reactivity';
-import { useBlockchain, useFormatter } from '@/stores';
-import { PageRequest, type Coin, type DenomMetadata } from '@/types';
-import { onMounted, watch } from 'vue';
-import type { Asset } from '@/types/chaindata';
-import PaginationBar from '@/components/PaginationBar.vue';
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { Icon } from '@iconify/vue';
 import Loading from '@/components/Loading.vue';
+import { useBlockchain } from '@/stores';
+import { PageRequest } from '@/types';
+import { accountPages } from '@/libs/verona-account-pages';
+import { supplyRows } from '@/libs/supply';
 
-defineProps(['chain']);
-
-const format = useFormatter();
+defineProps<{ chain: string }>();
 const chainStore = useBlockchain();
-const defaultLogo = '/unknown.png';
-const list = ref([] as { denom: string; amount: string; base: string; info: string; logo: string }[]);
-const filter = ref('');
-const filteredList = computed(() => {
-  const query = filter.value.trim().toLowerCase();
-  if (!query) return list.value;
-  return list.value.filter((item) =>
-    [item.denom, item.info, item.base].some((value) => value.toLowerCase().includes(query))
+const rows = shallowRef<ReturnType<typeof supplyRows>>([]);
+const status = ref<'loading' | 'ready' | 'error'>('loading');
+const search = ref('');
+const limit = 5;
+const expanded = ref({ recognized: false, other: false });
+watch(search, () => { expanded.value = { recognized: false, other: false }; });
+const copied = ref('');
+const copyFailed = ref('');
+const failedIcons = ref(new Set<string>());
+
+const groups = computed(() => {
+  const query = search.value.trim().toLowerCase();
+  const matches = rows.value.filter(row =>
+    [row.symbol, row.base, row.display, row.name].some(value => value.toLowerCase().includes(query))
   );
+  return (['recognized', 'other'] as const).map(id => {
+    const items = matches.filter(row => (row.source === 'raw') === (id === 'other'));
+    const visible = expanded.value[id] ? items : items.slice(0, limit);
+    return { id, visible, count: items.length };
+  }).filter(group => group.count);
 });
-const visibleList = computed(() => {
-  const start = (currentPage.value - 1) * pageRequest.value.limit;
-  return filteredList.value.slice(start, start + pageRequest.value.limit);
-});
-const loading = ref(true);
-const pageRequest = ref(new PageRequest());
-pageRequest.value.reverse = true;
-const currentPage = ref(1);
-const copiedValue = ref('');
 
-interface SupplyAsset extends Asset {
-  logo: string | undefined;
-}
-
-onMounted(loadSupply);
-watch(filter, () => (currentPage.value = 1));
-
-function findGlobalAssetConfig(denom: string) {
-  return chainStore.current?.assets?.find((asset) => asset.base === denom);
-}
-
-function useDefaultLogo(event: Event) {
-  const image = event.target as HTMLImageElement;
-  if (!image.src.endsWith(defaultLogo)) image.src = defaultLogo;
-}
-
-function truncatePath(value: string) {
-  if (value.startsWith('ibc/')) return `${value.slice(0, 9)}...`;
-  const firstSlash = value.indexOf('/');
-  const lastSlash = value.lastIndexOf('/');
-  if (firstSlash === -1 || firstSlash === lastSlash) return value;
-  return `${value.slice(0, firstSlash + 1)}...${value.slice(lastSlash)}`;
-}
-
-async function copyValue(value: string) {
-  await navigator.clipboard.writeText(value);
-  copiedValue.value = value;
-  window.setTimeout(() => {
-    if (copiedValue.value === value) copiedValue.value = '';
-  }, 1200);
-}
-
-async function mergeDenomMetadata(denom: string, denomsMetadatas: DenomMetadata[]): Promise<SupplyAsset> {
-  const denomMetadata = denomsMetadatas.find((metadata) => metadata.base.endsWith(denom));
-  let asset = findGlobalAssetConfig(denom) as SupplyAsset;
-  if (asset && denomMetadata) {
-    asset = { ...denomMetadata, ...asset };
-    asset.display = denomMetadata.display;
-    asset.logo = asset.logo_URIs?.svg || asset.logo_URIs?.png || undefined;
-  } else if (denomMetadata) {
-    return denomMetadata as SupplyAsset;
+function shorten(base: string) {
+  if (base.length <= 26) return base;
+  if (base.startsWith('factory/')) {
+    const issuer = base.split('/')[1];
+    return 'factory/' + issuer.slice(0, 9) + '…' + issuer.slice(-5);
   }
-  return asset;
+  return base.slice(0, 12) + '…' + base.slice(-10);
+}
+
+let copyAttempt = 0;
+let clearFeedback: number;
+onUnmounted(() => {
+  copyAttempt++;
+  window.clearTimeout(clearFeedback);
+});
+
+async function copy(key: string, value: string) {
+  const attempt = ++copyAttempt;
+  window.clearTimeout(clearFeedback);
+  copied.value = copyFailed.value = '';
+  try {
+    await navigator.clipboard.writeText(value);
+    if (attempt !== copyAttempt) return;
+    copied.value = key;
+    clearFeedback = window.setTimeout(() => { copied.value = ''; }, 1600);
+  } catch {
+    if (attempt === copyAttempt) copyFailed.value = key;
+  }
+}
+
+function request(key?: string) {
+  const page = new PageRequest();
+  page.limit = 200;
+  page.count_total = false;
+  page.key = key;
+  return page;
 }
 
 async function loadSupply() {
-  loading.value = true;
+  status.value = 'loading';
+  const rpc = chainStore.rpc;
   try {
-    const denomsMetaResponse = await chainStore.rpc.getBankDenomMetadata();
-    const coins: Coin[] = [];
-    let key: string | undefined;
-    do {
-      const request = new PageRequest();
-      request.limit = 200;
-      request.count_total = false;
-      request.reverse = true;
-      request.key = key;
-      const response = await chainStore.rpc.getBankSupply(request);
-      coins.push(...response.supply);
-      key = response.pagination?.next_key || undefined;
-    } while (key);
-    list.value = await Promise.all(
-      coins.map(async (coin: Coin) => {
-          const asset = await mergeDenomMetadata(coin.denom, denomsMetaResponse.metadatas);
-          const denom = asset?.symbol || coin.denom;
-          return {
-            denom: denom.split('/').at(-1)?.toUpperCase() || denom,
-            amount: format.tokenAmountNumber({ amount: coin.amount, denom }).toString(),
-            base: asset?.base || coin.denom,
-            info: asset?.display || coin.denom,
-            logo: asset?.logo_URIs?.svg || asset?.logo_URIs?.png || defaultLogo,
-          };
-      })
-    );
-  } finally {
-    loading.value = false;
+    const [coins, metadata] = await Promise.all([
+      accountPages(key => rpc.getBankSupply(request(key)), page => page.supply),
+      accountPages(key => rpc.getBankDenomMetadata(request(key)), page => page.metadatas),
+    ]);
+    const config = chainStore.current;
+    if (!config) throw new Error('Missing chain configuration');
+    rows.value = supplyRows(coins, config.assets, metadata);
+    status.value = 'ready';
+  } catch {
+    status.value = 'error';
   }
 }
-
-function pageload(page: number) {
-  currentPage.value = page;
-}
+onMounted(loadSupply);
 </script>
 
 <template>
-  <div>
-    <input
-      v-model="filter"
-      type="search"
-      class="input input-sm mb-4 h-10 w-full border border-base-300 bg-base-100 px-4 focus:border-primary"
-      placeholder="Search all tokens"
-      aria-label="Search all tokens"
-    />
-    <div class="overflow-hidden bg-base-100">
-    <table class="table table-compact">
-      <thead class="bg-base-200">
-        <tr><td>Logo</td><td>Token</td><td>Amount</td><td>Info</td><td>Base</td></tr>
-      </thead>
-      <tbody v-if="!loading">
-        <tr v-for="item in visibleList" :key="item.base" class="hover">
-          <td><img :src="item.logo" class="w-7 h-7" @error="useDefaultLogo" /></td>
-          <td>{{ item.denom }}</td>
-          <td>{{ item.amount }}</td>
-          <td>
-            <button
-              type="button"
-              class="tooltip supply-tooltip cursor-copy text-left"
-              :data-tip="copiedValue === item.info ? 'Copied' : item.info"
-              :title="item.info"
-              @click="copyValue(item.info)"
-            >
-              {{ truncatePath(item.info) }}
-            </button>
-          </td>
-          <td>
-            <button
-              type="button"
-              class="tooltip supply-tooltip cursor-copy text-left"
-              :data-tip="copiedValue === item.base ? 'Copied' : item.base"
-              :title="item.base"
-              @click="copyValue(item.base)"
-            >
-              {{ truncatePath(item.base) }}
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    <Loading v-if="loading" :bordered="false" />
-    <PaginationBar
-      v-else
-      :page="currentPage"
-      :limit="pageRequest.limit"
-      :total="String(filteredList.length)"
-      :callback="pageload"
-    />
+  <div class="supply">
+    <span class="sr-only" role="status">{{ copied ? $t('supply.copied') : '' }}</span>
+    <h1 class="mb-3 text-2xl font-semibold md:!hidden">{{ $t('module.supply') }}</h1>
+    <label class="mb-4 flex items-center gap-2 rounded-lg border border-base-300 bg-base-100 px-4 focus-within:ring-2">
+      <Icon icon="mdi-magnify" class="shrink-0 text-xl" aria-hidden="true" />
+      <input v-model="search" type="search" class="h-11 min-w-0 flex-1 bg-transparent text-base outline-none"
+        :placeholder="$t('supply.search')" :aria-label="$t('supply.search')" />
+    </label>
+    <Loading v-if="status === 'loading'" :text="$t('supply.loading')" />
+    <div v-else-if="status === 'error'" role="alert" class="flex flex-wrap items-center gap-3 rounded-lg bg-base-100 p-4">
+      {{ $t('supply.error') }}
+      <button type="button" class="btn btn-sm" @click="loadSupply">{{ $t('supply.retry') }}</button>
     </div>
+    <div v-else-if="!groups.length" role="status" class="p-5 text-center">
+      {{ $t(rows.length ? 'supply.noMatches' : 'supply.empty') }}
+      <button v-if="rows.length" type="button" class="ml-2 underline" @click="search = ''">{{ $t('supply.clear') }}</button>
+    </div>
+    <template v-else>
+    <section v-for="group in groups" :key="group.id" :data-group="group.id"
+      :aria-labelledby="'heading-'+group.id" class="mb-5 rounded-xl bg-base-100 px-4 py-3 shadow-sm">
+      <div class="mb-2 flex items-baseline gap-2">
+        <h2 :id="'heading-'+group.id" class="text-xl sm:text-2xl font-semibold">{{ $t('supply.'+group.id) }}</h2>
+        <span class="text-sm tabular-nums text-base-content/70" aria-live="polite">{{ group.count }}</span>
+        <span class="ml-auto hidden text-sm text-base-content/75 sm:!inline sm:mr-8">
+          {{ $t(group.id === 'recognized' ? 'supply.total' : 'supply.raw') }}
+        </span>
+      </div>
+      <p class="mb-3 text-sm text-base-content/75">{{ $t('supply.'+group.id+'Hint') }}</p>
+      <details v-for="row in group.visible" :key="row.base" :data-denom="row.base" class="border-t border-base-300">
+        <summary class="supply-row cursor-pointer py-3">
+          <img v-if="row.source !== 'raw'" class="h-8 w-8 rounded-full object-contain" alt="" referrerpolicy="no-referrer"
+            :src="row.logo && !failedIcons.has(row.logo) ? row.logo : '/unknown.png'"
+            @error="row.logo && failedIcons.add(row.logo)" />
+          <strong class="identity">{{ row.symbol }}</strong>
+          <span class="base font-mono text-xs text-base-content/75" :title="row.base">{{ shorten(row.base) }}</span>
+          <span v-if="row.source !== 'raw'" class="origin text-xs text-base-content/75">{{ $t('supply.'+row.source) }}</span>
+          <span class="amount text-right font-semibold tabular-nums">{{ row.amount }}</span>
+          <Icon icon="mdi-chevron-down" class="chevron text-xl" aria-hidden="true" />
+        </summary>
+        <dl class="mb-3 space-y-2 rounded-lg bg-base-200 p-3 text-sm">
+          <div v-for="(value, field) in { base: row.base, display: row.display, units: row.units }" :key="field">
+            <template v-if="value && (field !== 'display' || value !== row.base)">
+              <dt class="text-xs font-semibold">{{ $t('supply.'+field) }}</dt>
+              <dd class="flex items-center gap-2">
+                <code class="min-w-0 flex-1 break-all select-all">{{ value }}</code>
+                <button type="button" class="copy-field shrink-0 rounded-lg"
+                  :aria-label="$t('supply.copy') + ' ' + $t('supply.' + field)"
+                  :title="copied === row.base + ':' + field ? $t('supply.copied') : $t('supply.copy') + ' ' + $t('supply.' + field)"
+                  @click="copy(row.base + ':' + field, value)">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path v-if="copied === row.base + ':' + field" class="text-success" d="M4 12l5 5L20 6" />
+                    <g v-else>
+                      <rect x="8" y="3" width="8" height="4" rx="1.5" />
+                      <path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                    </g>
+                  </svg>
+                </button>
+              </dd>
+              <p v-if="copyFailed === row.base + ':' + field" role="alert">{{ $t('supply.copyFailed') }}</p>
+            </template>
+          </div>
+        </dl>
+      </details>
+      <button v-if="group.count > limit" type="button" class="mt-1 min-h-11 w-full text-sm font-semibold"
+        :aria-expanded="expanded[group.id]" @click="expanded[group.id] = !expanded[group.id]">
+        {{ expanded[group.id] ? $t('supply.less') : $t('supply.show', { count: group.count }) }}
+      </button>
+    </section>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.supply-tooltip {
-  --tooltip-color: #f1ece3;
-  --tooltip-text-color: hsl(var(--bc));
+.copy-field {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: hsl(var(--bc) / .8);
 }
-
-.supply-tooltip::before {
-  width: max-content;
-  max-width: min(32rem, calc(100vw - 2rem));
-  height: auto;
-  white-space: normal;
+.copy-field:hover { background: hsl(var(--bc) / .08); }
+.copy-field:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.supply-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 2fr) minmax(6rem, 1fr) minmax(0, 2fr) 1.25rem;
+  grid-template-areas: "logo symbol source amount arrow" "logo base source amount arrow";
+  align-items: center;
+  column-gap: .75rem;
   overflow-wrap: anywhere;
-  text-align: left;
 }
-
-html[data-theme='dark'] .supply-tooltip {
-  --tooltip-color: #101a14;
-  --tooltip-text-color: hsl(var(--bc));
+.supply-row::-webkit-details-marker { display: none; }
+.supply-row:hover { background-color: var(--bg-active); }
+.supply-row img { grid-area: logo; }
+.identity { grid-area: symbol; }
+.base { grid-area: base; }
+.origin { grid-area: source; }
+.amount { grid-area: amount; }
+.chevron { grid-area: arrow; }
+details[open] .chevron { transform: rotate(180deg); }
+[data-group="other"] .supply-row {
+  grid-template-areas: "symbol symbol symbol amount arrow" "base base base amount arrow";
+}
+@media (max-width: 639px) {
+  .supply-row {
+    grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1.8fr) 1.25rem;
+    grid-template-areas: "logo symbol amount arrow" "logo base base arrow" "logo source source arrow";
+    column-gap: .5rem;
+  }
+  [data-group="other"] .supply-row {
+    grid-template-areas: "symbol symbol amount arrow" "base base base arrow";
+  }
+  .amount { font-size: .875rem; }
+  .origin { font-size: .75rem; }
+}
+@media (max-width: 360px) {
+  .supply-row {
+    grid-template-columns: 1.75rem minmax(0, 1fr) minmax(0, 1fr) 1rem;
+    grid-template-areas: "logo symbol source arrow" "logo amount amount arrow" "logo base base arrow";
+  }
+  .identity { font-size: .875rem; }
+  .origin { text-align: right; }
+  .amount { text-align: left; }
+  [data-group="other"] .supply-row {
+    grid-template-areas: "symbol symbol symbol arrow" "amount amount amount arrow" "base base base arrow";
+  }
 }
 </style>
 
