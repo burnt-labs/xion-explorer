@@ -2,13 +2,13 @@
   "module": {
     "manage": "관리",
     "explore": "탐색",
-    "staking_link": "스테이킹 및 검증인",
+    "validators": "검증인",
     "menu": "메뉴",
     "close_menu": "메뉴 닫기",
     "advanced": "고급",
     "dashboard": "대시보드",
     "blocks": "블록",
-    "staking": "스테이킹",
+    "staking": "네트워크",
     "governance": "거버넌스",
     "parameters": "파라미터",
     "uptime": "업타임",
@@ -29,7 +29,7 @@
     "links": "링크"
   },
   "networkPicker": {
-    "name": "네트워크",
+    "name": "환경",
     "live": "실제 네트워크",
     "test": "테스트 토큰만 사용",
     "switch": "{name}(으)로 전환",
@@ -98,7 +98,9 @@
     "checking_stake": "위임 확인 중…",
     "read_only": "읽기 전용",
     "view_validator": "검증인 보기",
-    "restake_hint": "먼저 보상을 받으세요. 확인 후 위임하기를 선택해 보상을 다시 위임할 수 있습니다.",
+    "staking": "스테이킹",
+    "my_staking": "내 스테이킹",
+    "restake_hint": "다시 스테이킹하려면 먼저 보상을 받으세요. 확인 후 위임하기를 선택하고 두 번째 거래를 승인하세요.",
     "move_hint": "기존 위임을 다른 검증인으로 옮깁니다. 보상은 별도입니다.",
     "unbond_period": "위임 해제 기간",
     "manage_staking": "스테이킹 관리",
@@ -242,6 +244,8 @@
     "btn_in": "입력"
   },
   "staking": {
+    "stats": "통계",
+    "filter_validators": "검증인 필터링",
     "inflation": "인플레이션",
     "unbonding_time": "언본딩 시간",
     "double_sign_slashing": "이중 서명 슬래싱",

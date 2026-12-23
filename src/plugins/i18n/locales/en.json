@@ -2,13 +2,13 @@
   "module": {
     "manage": "Manage",
     "explore": "Explore",
-    "staking_link": "Staking & validators",
+    "validators": "Validators",
     "menu": "Menu",
     "close_menu": "Close menu",
     "advanced": "Advanced",
     "dashboard": "Dashboard",
     "blocks": "Blocks",
-    "staking": "Validators",
+    "staking": "Network",
     "governance": "Governance",
     "parameters": "Parameters",
     "uptime": "Uptime",
@@ -29,7 +29,7 @@
     "links": "Links"
   },
   "networkPicker": {
-    "name": "Network",
+    "name": "Environment",
     "live": "Live network",
     "test": "Test tokens only",
     "switch": "Switch to {name}",
@@ -98,7 +98,9 @@
     "checking_stake": "Checking your stake…",
     "read_only": "View only",
     "view_validator": "View validator",
-    "restake_hint": "To restake rewards, claim them first. Once confirmed, choose Stake.",
+    "staking": "Staking",
+    "my_staking": "My staking",
+    "restake_hint": "To restake rewards, claim them first. After confirmation, choose Stake and approve the second transaction.",
     "move_hint": "Move your existing stake to a different validator. Your rewards are separate.",
     "unbond_period": "Unbonding period",
     "manage_staking": "Manage Staking",
@@ -244,6 +246,8 @@
     "btn_in": "In"
   },
   "staking": {
+    "stats": "Stats",
+    "filter_validators": "Filter validators",
     "inflation": "Inflation",
     "unbonding_time": "Unbonding Time",
     "double_sign_slashing": "Double Sign Slashing",

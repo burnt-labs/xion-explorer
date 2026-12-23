@@ -2,13 +2,13 @@
   "module": {
     "manage": "Gestionar",
     "explore": "Explorar",
-    "staking_link": "Staking y validadores",
+    "validators": "Validadores",
     "menu": "Menú",
     "close_menu": "Cerrar menú",
     "advanced": "Avanzado",
     "dashboard": "Panel de control",
     "blocks": "Bloques",
-    "staking": "Staking",
+    "staking": "Red",
     "governance": "Gobernanza",
     "parameters": "Parámetros",
     "uptime": "Tiempo en línea",
@@ -29,7 +29,7 @@
     "links": "Enlaces"
   },
   "networkPicker": {
-    "name": "Red",
+    "name": "Entorno",
     "live": "Red en producción",
     "test": "Solo tokens de prueba",
     "switch": "Cambiar a {name}",
@@ -98,7 +98,9 @@
     "checking_stake": "Consultando tu delegación…",
     "read_only": "Solo lectura",
     "view_validator": "Ver validador",
-    "restake_hint": "Para reinvertir recompensas, cóbralas primero. Tras la confirmación, elige Delegar.",
+    "staking": "Staking",
+    "my_staking": "Mi staking",
+    "restake_hint": "Para volver a hacer staking, reclama las recompensas. Tras la confirmación, elige Delegar y aprueba la segunda transacción.",
     "move_hint": "Cambia de validador sin reinvertir tus recompensas.",
     "unbond_period": "Período de desvinculación",
     "manage_staking": "Gestionar staking",
@@ -242,6 +244,8 @@
     "btn_in": "Dentro"
   },
   "staking": {
+    "stats": "Estadísticas",
+    "filter_validators": "Filtrar validadores",
     "inflation": "Inflación",
     "unbonding_time": "Tiempo de Desvinculación",
     "double_sign_slashing": "Penalización por Doble Firma",

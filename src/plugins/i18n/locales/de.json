@@ -2,13 +2,13 @@
   "module": {
     "manage": "Verwalten",
     "explore": "Erkunden",
-    "staking_link": "Staking & Validatoren",
+    "validators": "Validatoren",
     "menu": "Menü",
     "close_menu": "Menü schließen",
     "advanced": "Erweitert",
     "dashboard": "Dashboard",
     "blocks": "Blöcke",
-    "staking": "Staking",
+    "staking": "Netzwerk",
     "governance": "Governance",
     "parameters": "Parameter",
     "uptime": "Verfügbarkeit",
@@ -29,7 +29,7 @@
     "links": "Links"
   },
   "networkPicker": {
-    "name": "Netzwerk",
+    "name": "Umgebung",
     "live": "Live-Netzwerk",
     "test": "Nur Test-Token",
     "switch": "Zu {name} wechseln",
@@ -98,7 +98,9 @@
     "checking_stake": "Stake wird geladen…",
     "read_only": "Nur Ansicht",
     "view_validator": "Validator anzeigen",
-    "restake_hint": "Hole zuerst deine Belohnungen ab. Wähle nach der Bestätigung „Delegieren“.",
+    "staking": "Staking",
+    "my_staking": "Mein Staking",
+    "restake_hint": "Hole zuerst deine Belohnungen ab. Wähle nach der Bestätigung „Delegieren“ und bestätige die zweite Transaktion.",
     "move_hint": "Wechsle den Validator für deinen Stake. Die Belohnungen bleiben separat.",
     "unbond_period": "Unbonding-Zeitraum",
     "manage_staking": "Staking verwalten",
@@ -242,6 +244,8 @@
     "btn_in": "Eingehend"
   },
   "staking": {
+    "stats": "Statistik",
+    "filter_validators": "Validatoren filtern",
     "inflation": "Inflation",
     "unbonding_time": "Unbonding-Zeit",
     "double_sign_slashing": "Doppelte Signatur-Strafe",

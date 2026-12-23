@@ -2,13 +2,13 @@
   "module": {
     "manage": "管理",
     "explore": "エクスプローラー",
-    "staking_link": "ステーキングとバリデータ",
+    "validators": "バリデータ",
     "menu": "メニュー",
     "close_menu": "メニューを閉じる",
     "advanced": "詳細",
     "dashboard": "ダッシュボード",
     "blocks": "ブロック",
-    "staking": "ステーキング",
+    "staking": "ネットワーク",
     "governance": "ガバナンス",
     "parameters": "パラメータ",
     "uptime": "アップタイム",
@@ -29,7 +29,7 @@
     "links": "リンク"
   },
   "networkPicker": {
-    "name": "ネットワーク",
+    "name": "環境",
     "live": "本番ネットワーク",
     "test": "テストトークンのみ",
     "switch": "{name} に切り替え",
@@ -98,7 +98,9 @@
     "checking_stake": "委任情報を確認中…",
     "read_only": "閲覧のみ",
     "view_validator": "バリデータを表示",
-    "restake_hint": "報酬を受け取り、確認後に「委任」を選んで再度委任できます。",
+    "staking": "ステーキング",
+    "my_staking": "自分のステーキング",
+    "restake_hint": "報酬を再ステーキングするには、まず報酬を受け取ります。確定後に委任を選び、2 件目の取引を承認してください。",
     "move_hint": "委任先を別のバリデータに変更します。報酬は含まれません。",
     "unbond_period": "委任解除期間",
     "manage_staking": "ステーキングを管理",
@@ -242,6 +244,8 @@
     "btn_in": "入"
   },
   "staking": {
+    "stats": "統計",
+    "filter_validators": "バリデータを絞り込む",
     "inflation": "インフレーション",
     "unbonding_time": "アンバンディング時間",
     "double_sign_slashing": "ダブルサインの罰金",

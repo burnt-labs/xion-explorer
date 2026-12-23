@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useBlockchain, useTxDialog, useWalletStore } from '@/stores';
 import { operatorAddressToAccount } from '@/libs';
 import type { Coin, Delegation } from '@/types';
+import { accountPages } from '@/libs/verona-account-pages';
 import StakePosition from '@/components/verona/StakePosition.vue';
 import ValidatorPage from '../../staking/[validator].vue';
 
@@ -30,12 +31,13 @@ watch([() => wallet.currentAddress, () => props.validator, () => props.chain, re
     }
     state.value = 'loading';
     try {
-      const [stake, distribution] = await Promise.all([
-        blockchain.rpc.getStakingDelegations(address),
-        blockchain.rpc.getDistributionDelegatorRewards(address),
+      const rpc = blockchain.rpc;
+      const [delegations, distribution] = await Promise.all([
+        accountPages(key => rpc.getStakingDelegations(address, key), page => page.delegation_responses),
+        rpc.getDistributionDelegatorRewards(address),
       ]);
       if (!current) return;
-      position.value = stake.delegation_responses.find(entry =>
+      position.value = delegations.find(entry =>
         entry.delegation.validator_address === validator &&
         entry.delegation.delegator_address === address && Number(entry.balance.amount) > 0);
       rewards.value = distribution.rewards.find(entry => entry.validator_address === validator)?.reward ?? [];

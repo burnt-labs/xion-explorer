@@ -2,13 +2,13 @@
   "module": {
     "manage": "管理",
     "explore": "探索",
-    "staking_link": "质押与验证者",
+    "validators": "验证者",
     "menu": "菜单",
     "close_menu": "关闭菜单",
     "advanced": "高级",
     "dashboard": "面板首页",
     "blocks": "区块和交易",
-    "staking": "质押生息",
+    "staking": "网络",
     "governance": "社区治理",
     "parameters": "参数",
     "uptime": "状态",
@@ -28,7 +28,7 @@
     "links": "链接"
   },
   "networkPicker": {
-    "name": "网络",
+    "name": "运行环境",
     "live": "正式网络",
     "test": "仅限测试代币",
     "switch": "切换至 {name}",
@@ -95,7 +95,9 @@
     "checking_stake": "正在查询质押信息…",
     "read_only": "仅查看",
     "view_validator": "查看验证者",
-    "restake_hint": "先领取奖励。确认后，选择“质押”即可再次质押。",
+    "staking": "质押",
+    "my_staking": "我的质押",
+    "restake_hint": "如要再次质押奖励，请先领取奖励。确认后，选择“质押”并批准第二笔交易。",
     "move_hint": "将已有质押转到其他验证者。奖励需单独处理。",
     "unbond_period": "解除质押期",
     "manage_staking": "管理质押",
@@ -233,6 +235,8 @@
     "btn_in": "进"
   },
   "staking": {
+    "stats": "统计",
+    "filter_validators": "筛选验证者",
     "inflation": "通胀率",
     "unbonding_time": "赎回时间",
     "double_sign_slashing": "双签惩罚",

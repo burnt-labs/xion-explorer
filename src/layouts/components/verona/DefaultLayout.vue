@@ -70,14 +70,14 @@ const showAdvancedStats = computed(() => {
 // and labels change here, so other layouts keep their existing menu.
 type MenuLink = NavLink & { module?: string; action?: 'account' };
 const navigation = computed(() => {
-  const manage = new Set(['account', 'staking', 'governance']);
+  const manage = new Set(['account', 'governance']);
   const groups = blockchain.computedChainMenu.flatMap(item =>
     'children' in item ? item.children : []
   );
   const links = groups.flatMap(item =>
     'children' in item ? item.children : [item]
   ).filter((item): item is MenuLink => !('children' in item)).map(item => ({
-    title: item.action ? 'account.acc' : item.module === 'staking' ? 'module.staking_link' : item.title,
+    title: item.action ? 'account.acc' : item.title,
     module: item.action || item.module || item.title,
     to: item.to,
   }));
@@ -89,7 +89,7 @@ const navigation = computed(() => {
 
 const icons: Record<string, string> = {
   account: 'mdi-wallet-outline',
-  staking: 'mdi-layers-triple-outline',
+  staking: 'mdi-lan',
   governance: 'mdi-vote-outline',
   blocks: 'mdi-cube-outline',
   tx: 'mdi-swap-horizontal',

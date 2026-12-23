@@ -2,13 +2,13 @@
   "module": {
     "manage": "Kelola",
     "explore": "Jelajahi",
-    "staking_link": "Staking dan validator",
+    "validators": "Validator",
     "menu": "Menu",
     "close_menu": "Tutup menu",
     "advanced": "Lanjutan",
     "dashboard": "Dasbor",
     "blocks": "Kumpulan Blok",
-    "staking": "Staking",
+    "staking": "Jaringan",
     "governance": "Tata Kelola",
     "parameters": "Parameter",
     "uptime": "Pemantauan",
@@ -27,7 +27,7 @@
     "links": "Tautan"
   },
   "networkPicker": {
-    "name": "Jaringan",
+    "name": "Lingkungan",
     "live": "Jaringan aktif",
     "test": "Hanya token uji",
     "switch": "Beralih ke {name}",
@@ -93,7 +93,9 @@
     "checking_stake": "Memeriksa staking Anda…",
     "read_only": "Hanya lihat",
     "view_validator": "Lihat validator",
-    "restake_hint": "Untuk staking ulang, klaim imbalan dahulu. Setelah dikonfirmasi, pilih Staking.",
+    "staking": "Staking",
+    "my_staking": "Staking saya",
+    "restake_hint": "Untuk staking ulang, klaim imbalan dahulu. Setelah dikonfirmasi, pilih Staking dan setujui transaksi kedua.",
     "move_hint": "Pindahkan stake yang ada ke validator lain. Imbalan terpisah dari stake.",
     "unbond_period": "Periode pelepasan",
     "manage_staking": "Kelola Staking",
@@ -231,6 +233,8 @@
     "btn_in": "Masuk"
   },
   "staking": {
+    "stats": "Statistik",
+    "filter_validators": "Filter validator",
     "inflation": "Inflasi",
     "unbonding_time": "Waktu Pembatalan Tautan",
     "double_sign_slashing": "Pemotongan Ganda Tanda Tangan",

@@ -2,7 +2,8 @@
 import { useBlockchain, useFormatter, useStakingStore, useTxDialog, useWalletStore } from '@/stores';
 import DynamicComponent from '@/components/dynamic/DynamicComponent.vue';
 import { computed, ref } from '@vue/reactivity';
-import { onMounted } from 'vue';
+import { onMounted, watchPostEffect } from 'vue';
+import { useRoute } from 'vue-router';
 import { Icon } from '@iconify/vue';
 
 import type { AuthAccount, Delegation, TxResponse, DelegatorRewards, UnbondingResponses } from '@/types';
@@ -40,6 +41,15 @@ const addressCopied = ref(false);
 const publicKeyCopied = ref(false);
 const copiedTxHash = ref('');
 const wallet = useWalletStore();
+const route = useRoute();
+const stakingPanel = ref<HTMLElement>();
+// The panel mounts only after balances have loaded. A hash link must wait for it.
+watchPostEffect(() => {
+  if (route.hash === '#staking' && stakingPanel.value) {
+    stakingPanel.value.focus({ preventScroll: true });
+    stakingPanel.value.scrollIntoView({ block: 'start' });
+  }
+});
 const isOwner = computed(() => Boolean(wallet.currentAddress) && wallet.currentAddress === props.address);
 const hasRewards = computed(() => rewards.value.rewards?.some(entry =>
   entry.reward.some(coin => Number(coin.amount) >= 1)));
@@ -194,10 +204,11 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
           <label for="send" class="btn btn-primary btn-sm" @click="dialog.open('send', {}, updateEvent)">{{
             $t('account.btn_send')
           }}</label>
-          <button type="button" class="btn btn-accent btn-sm"
-            @click="dialog.open('delegate', {}, updateEvent)">
-            {{ $t('account.btn_delegate') }}
-          </button>
+          <RouterLink v-if="balanceStatus === 'ready'" class="btn btn-sm gap-1 normal-case"
+            :to="{ path: route.path, query: route.query, hash: '#staking' }"
+            @click="route.hash === '#staking' && stakingPanel?.scrollIntoView()">
+            {{ $t('account.staking') }} <Icon icon="mdi-arrow-down" aria-hidden="true" />
+          </RouterLink>
         </div>
       </div>
       <p v-if="balanceStatus === 'loading'" role="status" class="py-3 text-sm">{{ $t('account.loading_balances') }}</p>
@@ -208,17 +219,25 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
       <AssetBalances v-else :balances="balances" :delegations="delegations" :rewards="rewards" :unbonding="unbonding" />
     </div>
 
-    <!-- Delegations -->
-    <div v-if="balanceStatus === 'ready'" class="mb-4 rounded bg-base-100 px-4 pt-3 pb-2 shadow">
+    <section v-if="balanceStatus === 'ready'" id="staking" ref="stakingPanel" tabindex="-1"
+      aria-labelledby="staking-title" class="mb-4 scroll-mt-24 rounded bg-base-100 px-4 py-3 shadow">
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 class="card-title">{{ $t('account.delegations') }}</h2>
-        <button v-if="isOwner && hasRewards" type="button" class="btn btn-accent btn-sm" @click="claimAll">
-          {{ $t('account.claim_all_rewards') }}
-        </button>
-        <RouterLink v-else :to="`/${chain}/staking`" class="text-sm underline underline-offset-4">
-          {{ $t('account.view_validators') }}
-        </RouterLink>
+        <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 id="staking-title" class="card-title">{{ $t('account.staking') }}</h2>
+          <RouterLink :to="`/${chain}/staking`" class="text-sm underline underline-offset-4">
+            {{ $t('account.view_validators') }}
+          </RouterLink>
+        </div>
+        <div v-if="isOwner" class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-accent btn-sm" @click="dialog.open('delegate', {}, updateEvent)">
+            {{ $t('account.btn_delegate') }}
+          </button>
+          <button v-if="hasRewards" type="button" class="btn btn-sm" @click="claimAll">
+            {{ $t('account.claim_all_rewards') }}
+          </button>
+        </div>
       </div>
+      <p v-if="isOwner && hasRewards" class="mb-3 text-sm text-base-content/75">{{ $t('account.restake_hint') }}</p>
       <div v-if="!delegations.length" class="py-4 text-center text-sm">{{ $t('account.no_delegations') }}</div>
       <StakePosition
         v-for="entry in delegations" :key="entry.delegation.validator_address"
@@ -226,7 +245,7 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
         :rewards="rewards.rewards?.find(item => item.validator_address === entry.delegation.validator_address)?.reward"
         :on-confirmed="updateEvent"
       />
-    </div>
+    </section>
 
     <!-- Unbonding Delegations -->
     <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow" v-if="balanceStatus === 'ready' && unbonding.length > 0">
