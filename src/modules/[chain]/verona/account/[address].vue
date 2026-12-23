@@ -2,17 +2,18 @@
 import { useBlockchain, useFormatter, useStakingStore, useTxDialog, useWalletStore } from '@/stores';
 import DynamicComponent from '@/components/dynamic/DynamicComponent.vue';
 import { computed, ref } from '@vue/reactivity';
-import { onMounted, watchPostEffect } from 'vue';
+import { onMounted, shallowRef, watchPostEffect } from 'vue';
 import { useRoute } from 'vue-router';
 import { Icon } from '@iconify/vue';
 
-import type { AuthAccount, Delegation, TxResponse, DelegatorRewards, UnbondingResponses } from '@/types';
+import type { AuthAccount, Delegation, TxResponse, DelegatorRewards, UnbondingResponses, Validator } from '@/types';
 import type { Coin } from '@cosmjs/amino';
 import Countdown from '@/components/Countdown.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
 import { fromBase64 } from '@cosmjs/encoding';
 import { PageRequest } from '@/types';
 import { useWasmStore } from '../../cosmwasm/WasmStore';
+import { byStake } from '@/libs/verona-staking';
 import { accountPages } from '@/libs/verona-account-pages';
 import AssetBalances from '@/components/verona/AssetBalances.vue';
 import StakePosition from '@/components/verona/StakePosition.vue';
@@ -80,8 +81,10 @@ async function copyTxHash(hash: string) {
 }
 const balanceStatus = ref<'loading' | 'ready' | 'error'>('loading');
 let balanceRequest = 0;
+const operators = shallowRef(new Map<string, Validator>());
 async function loadBalances(address: string) {
   const request = ++balanceRequest;
+  operators.value = new Map();
   balanceStatus.value = 'loading';
   try {
     const rpc = blockchain.rpc;
@@ -99,10 +102,23 @@ async function loadBalances(address: string) {
       if (!params.bond_denom) throw new Error('Missing staking denomination');
     }
     balances.value = bank;
-    delegations.value = staked;
+    delegations.value = staked.sort(byStake);
     rewards.value = earned;
     unbonding.value = pending;
     balanceStatus.value = 'ready';
+
+    // Resolve unbonded operators together. Their metadata must not block balances
+    // or become part of the bonded validator list used by the staking dialog.
+    const bonded = new Set(stakingStore.validators.map(v => v.operator_address));
+    if (staked.some(entry => !bonded.has(entry.delegation.validator_address))) {
+      accountPages(key => rpc.getStakingDelegatorValidators(address, key), page => page.validators)
+        .then(entries => {
+          if (request === balanceRequest) {
+            operators.value = new Map(entries.map(v => [v.operator_address, v]));
+          }
+        })
+        .catch(error => console.warn('Could not load validator names', error));
+    }
   } catch (error) {
     if (request !== balanceRequest) return;
     balanceStatus.value = 'error';
@@ -220,28 +236,31 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
     </div>
 
     <section v-if="balanceStatus === 'ready'" id="staking" ref="stakingPanel" tabindex="-1"
-      aria-labelledby="staking-title" class="mb-4 scroll-mt-24 rounded bg-base-100 px-4 py-3 shadow">
+      aria-labelledby="staking-title" class="mb-4 scroll-mt-24 rounded-lg bg-base-100 px-4 pt-4 pb-1 shadow">
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h2 id="staking-title" class="card-title">{{ $t('account.staking') }}</h2>
-          <RouterLink :to="`/${chain}/staking`" class="text-sm underline underline-offset-4">
-            {{ $t('account.view_validators') }}
+          <RouterLink :to="`/${chain}/staking`" class="inline-flex items-center gap-1 text-sm hover:underline underline-offset-4">
+            {{ $t('account.view_validators') }} <Icon icon="mdi:arrow-right" aria-hidden="true" />
           </RouterLink>
         </div>
         <div v-if="isOwner" class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-accent btn-sm" @click="dialog.open('delegate', {}, updateEvent)">
+          <button type="button" class="btn btn-primary btn-sm normal-case min-h-10 gap-1" @click="dialog.open('delegate', {}, updateEvent)">
+            <Icon icon="mdi:plus" aria-hidden="true" />
             {{ $t('account.btn_delegate') }}
           </button>
-          <button v-if="hasRewards" type="button" class="btn btn-sm" @click="claimAll">
+          <button v-if="hasRewards" type="button" class="btn btn-sm normal-case min-h-10" @click="claimAll">
             {{ $t('account.claim_all_rewards') }}
           </button>
         </div>
+        <span v-else class="text-sm text-base-content/70">{{ $t('account.read_only') }}</span>
       </div>
-      <p v-if="isOwner && hasRewards" class="mb-3 text-sm text-base-content/75">{{ $t('account.restake_hint') }}</p>
+      <p v-if="isOwner && hasRewards" class="mb-4 text-sm text-base-content/70">{{ $t('account.restake_hint') }}</p>
       <div v-if="!delegations.length" class="py-4 text-center text-sm">{{ $t('account.no_delegations') }}</div>
       <StakePosition
-        v-for="entry in delegations" :key="entry.delegation.validator_address"
-        class="border-t border-base-300" :owner="address" :position="entry"
+        v-for="(entry, index) in delegations" :key="entry.delegation.validator_address"
+        :metadata="operators.get(entry.delegation.validator_address)"
+        :first="index === 0" :class="{ 'border-t border-base-300': index > 0 }" :owner="address" :position="entry"
         :rewards="rewards.rewards?.find(item => item.validator_address === entry.delegation.validator_address)?.reward"
         :on-confirmed="updateEvent"
       />
