@@ -86,11 +86,13 @@ export class CosmosRestClient extends BaseRestClient<RequestRegistry> {
   async getBankParams() {
     return this.request(this.registry.bank_params, {});
   }
-  async getBankBalances(address: string) {
-    return this.request(this.registry.bank_balances_address, { address });
+  async getBankBalances(address: string, key?: string) {
+    const query = key ? `?pagination.key=${encodeURIComponent(key)}` : '';
+    return this.request(this.registry.bank_balances_address, { address }, query);
   }
-  async getBankDenomMetadata() {
-    return this.request(this.registry.bank_denoms_metadata, {});
+  async getBankDenomMetadata(page?: PageRequest) {
+    const query = page ? `?${page.toQueryString()}` : '';
+    return this.request(this.registry.bank_denoms_metadata, {}, query);
   }
   async getBankSupply(page?: PageRequest) {
     if (!page) page = new PageRequest();
@@ -196,8 +198,9 @@ export class CosmosRestClient extends BaseRestClient<RequestRegistry> {
     });
   }
   // staking
-  async getStakingDelegations(delegator_addr: string) {
-    const response = await this.request(this.registry.staking_deletations, { delegator_addr });
+  async getStakingDelegations(delegator_addr: string, key?: string) {
+    const query = key ? `?pagination.key=${encodeURIComponent(key)}` : '';
+    const response = await this.request(this.registry.staking_deletations, { delegator_addr }, query);
     return {
       ...response,
       delegation_responses: response.delegation_responses.filter((delegation) => delegation.balance.amount !== '0'),
@@ -208,10 +211,9 @@ export class CosmosRestClient extends BaseRestClient<RequestRegistry> {
       delegator_addr,
     });
   }
-  async getStakingDelegatorUnbonding(delegator_addr: string) {
-    return this.request(this.registry.staking_delegator_unbonding_delegations, {
-      delegator_addr,
-    });
+  async getStakingDelegatorUnbonding(delegator_addr: string, key?: string) {
+    const query = key ? `?pagination.key=${encodeURIComponent(key)}` : '';
+    return this.request(this.registry.staking_delegator_unbonding_delegations, { delegator_addr }, query);
   }
   async getStakingDelegatorValidators(delegator_addr: string) {
     return this.request(this.registry.staking_delegator_validators, {

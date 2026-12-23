@@ -21,15 +21,18 @@ export enum EndpointType {
 
 export interface Chain extends RegistryChain {}
 export interface Asset extends RegistryAsset {
+  price_reference?: string;
   denom_aliases?: Record<string, string>;
 }
 export interface Endpoint extends RegistryEndPoint {}
 export interface DenomUnit extends RegistryDenomUnit {}
 
 export interface LocalChainConfig {
+  price_url?: string;
   addr_prefix: string;
   consensus_prefix?: string;
   alias: string;
+  validator_logos?: Record<string, string>;
   api: string[] | Endpoint[];
   grpc: Endpoint[];
   provider_chain: {
@@ -38,6 +41,7 @@ export interface LocalChainConfig {
   assets: {
     base: string;
     coingecko_id: string;
+    price_reference?: string;
     denom_aliases?: Record<string, string>;
     denom_units?: { denom: string; exponent: number }[];
     exponent: string;
@@ -53,6 +57,7 @@ export interface LocalChainConfig {
   theme_color?: string;
   min_tx_fee: string;
   rpc: string[] | Endpoint[];
+  uptime_rpc?: Endpoint[];
   sdk_version: string;
   registry_name?: string;
   features?: string[];
@@ -115,6 +120,7 @@ export interface ChainConfig {
   bech32ConsensusPrefix: string;
   chainId: string;
   registryChainName?: string;
+  validatorLogos?: Record<string, string>;
   coinType: string;
   assets: Asset[];
   themeColor?: string;
@@ -122,6 +128,7 @@ export interface ChainConfig {
   endpoints: {
     rest?: Endpoint[];
     rpc?: Endpoint[];
+    publicRpc?: Endpoint[];
     grpc?: Endpoint[];
   };
   logo: string;

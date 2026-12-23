@@ -108,7 +108,7 @@ const chartConfig = computed(() => {
     <div class="text-sm text-base-content/70">
       {{ `Updated at ${format.toDay(props.commission?.update_time, 'short')}` }}
     </div>
-    <div class="w-80 m-auto">
+    <div class="w-full max-w-xs m-auto">
       <ApexCharts type="donut" :options="chartConfig" :series="series" />
     </div>
     <div>

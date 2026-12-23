@@ -37,13 +37,9 @@ export default defineConfig(({ command, mode }) => {
     define: {
       'process.env': {},
       __VERONA_ENVIRONMENT__: JSON.stringify(environment),
-      // The production proxy intentionally permits production origins only.
-      // Local Vite must call CoinGecko directly so the dashboard market panel
-      // remains usable during development.
-      ...(command === 'serve'
-        ? { 'import.meta.env.VITE_COINGECKO_URL': JSON.stringify('https://api.coingecko.com') }
-        : {}),
     },
+    // Serve only the local Worker in development. The API key belongs to that Worker.
+    server: { proxy: { '/api/v3/': 'http://127.0.0.1:8787' } },
   plugins: [
     vue({
       template: {

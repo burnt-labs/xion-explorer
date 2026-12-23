@@ -2,6 +2,7 @@
 import { ref, onMounted, computed, onUnmounted } from 'vue';
 import { fromHex, toBase64, fromBase64, toHex } from '@cosmjs/encoding';
 import { useStakingStore, useBaseStore, useBlockchain, useFormatter } from '@/stores';
+import PublicNodes from '@/components/PublicNodes.vue';
 import UptimeBar from '@/components/UptimeBar.vue';
 import type { SlashingParam, SigningInfo, Block, Validator } from '@/types';
 import { consensusPubkeyToHexAddress, valconsToBase64 } from '@/libs';
@@ -17,6 +18,7 @@ const stakingStore = useStakingStore();
 const format = useFormatter();
 const baseStore = useBaseStore();
 const chainStore = useBlockchain();
+const rpcChainId = computed(() => chainStore.current?.chainId);
 const latest = ref(0);
 const keyword = ref('');
 const live = ref(true);
@@ -244,7 +246,8 @@ function changeTab(v: string) {
         <a class="tab text-base-content/60 capitalize">{{ $t('uptime.customize') }}</a>
       </RouterLink>
     </div>
-    <div class="bg-base-100 px-5 pt-5">
+    <div class="bg-base-100 px-2 pt-3 sm:px-5 sm:pt-5">
+      <h3 v-if="embedded" class="card-title">{{ $t('module.validators') }}</h3>
       <div v-if="!embedded" class="flex items-center gap-x-4">
         <input
           type="text"
@@ -255,12 +258,12 @@ function changeTab(v: string) {
       </div>
 
       <!-- grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-x-4 mt-4 -->
-      <div :class="visibleTab === '2' ? '' : 'hidden'" class="rounded-lg bg-seashell px-4 pt-4 pb-5 mt-4">
+      <div :class="visibleTab === '2' ? '' : 'hidden'" class="rounded-lg bg-base-200 px-1 sm:px-4 pt-4 pb-5 mt-4">
         <div class="flex flex-row flex-wrap gap-x-4 justify-center">
           <div v-for="(unit, i) in grid" :key="i">
             <div class="flex justify-between py-0 w-[248px]">
               <label class="truncate text-sm">
-                <span class="ml-1 text-black">{{ i + 1 }}.{{ unit.moniker }}</span>
+                <span class="ml-1 text-base-content">{{ i + 1 }}.{{ unit.moniker }}</span>
               </label>
               <div
                 v-if="Number(unit?.missed_blocks_counter || 0) > 10"
@@ -278,7 +281,7 @@ function changeTab(v: string) {
             <UptimeBar :blocks="unit.blocks" />
           </div>
         </div>
-        <div class="mt-5 text-xs flex justify-center gap-2 text-black">
+        <div class="mt-5 text-xs flex flex-wrap justify-center gap-2 text-base-content">
           <span class="font-bold">{{ $t('uptime.legend') }}: </span>
           <span class="bg-success">&nbsp;</span> {{ $t('uptime.committed') }}
           <span class="bg-warning">&nbsp;</span>
@@ -351,6 +354,8 @@ function changeTab(v: string) {
 
       <div class="h-6"></div>
     </div>
+    <PublicNodes v-if="rpcChainId && chainStore.current?.endpoints?.publicRpc?.length"
+      :chain-id="rpcChainId" :endpoints="chainStore.current.endpoints.publicRpc" />
   </div>
 </template>
 <route>

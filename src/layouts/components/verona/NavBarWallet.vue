@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectWalletButton from '@/components/verona/ConnectWalletButton.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useBaseStore, useBlockchain, useWalletStore } from '@/stores';
 import { Icon } from '@iconify/vue';
@@ -105,14 +106,7 @@ const params = computed(() => {
 </script>
 
 <template>
-  <label
-    v-if="!walletStore.currentAddress"
-    for="VeronaConnectWallet"
-    class="btn btn-sm btn-primary m-1 lowercase truncate !inline-flex text-xs md:!text-sm"
-  >
-    <Icon icon="mdi:wallet" />
-    <span class="ml-1 hidden md:block">Wallet</span>
-  </label>
+  <ConnectWalletButton v-if="!walletStore.currentAddress" />
   <div v-else class="dropdown dropdown-hover dropdown-end">
     <label
       tabindex="0"

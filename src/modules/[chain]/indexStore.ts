@@ -236,16 +236,16 @@ export const useIndexModule = defineStore('module-index', {
       return colorMap(color);
     },
     initCoingecko() {
+      if (__VERONA_ENVIRONMENT__.network === 'testnet') return;
       this.tickerIndex = 0;
       const [firstAsset] = this.blockchain?.assets || [];
       if (firstAsset && firstAsset.coingecko_id) {
         this.coingecko.getCoinInfo(firstAsset.coingecko_id).then((x) => {
           this.coinInfo = x;
-          // this.coinInfo.tickers.sort((a, b) => a.converted_last.usd - b.converted_last.usd)
-        });
+        }).catch((error) => console.warn('Coin details unavailable', error));
         this.coingecko.getMarketChart(this.days, firstAsset.coingecko_id).then((x) => {
           this.marketData = x;
-        });
+        }).catch((error) => console.warn('Market chart unavailable', error));
       }
     },
     selectTicker(i: number) {

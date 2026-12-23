@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useBaseStore, useBlockchain, useFormatter, useMintStore, useStakingStore } from '@/stores';
+import { useBaseStore, useBlockchain, useFormatter, useMintStore, useStakingStore, useTxDialog, useWalletStore } from '@/stores';
 import { computed } from '@vue/reactivity';
 import { onMounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
@@ -9,9 +9,9 @@ import { formatSeconds } from '@/libs/utils';
 import { diff } from 'semver';
 import { fromHex, toBase64 } from '@cosmjs/encoding';
 import { useRouter } from 'vue-router';
+import ValidatorAvatar from '@/components/ValidatorAvatar.vue';
 import UptimeView from '../../uptime/index.vue';
 import ConsensusView from '../../consensus/index.vue';
-import StakingActionDialog from '@/components/verona/StakingActionDialog.vue';
 
 const staking = useStakingStore();
 const base = useBaseStore();
@@ -19,7 +19,8 @@ const format = useFormatter();
 const chainStore = useBlockchain();
 const mintStore = useMintStore();
 const router = useRouter();
-const stakingActionDialog = ref<InstanceType<typeof StakingActionDialog>>();
+const wallet = useWalletStore();
+const dialog = useTxDialog();
 
 const openValidator = (operatorAddress: string) =>
   router.push({
@@ -27,8 +28,6 @@ const openValidator = (operatorAddress: string) =>
     params: { chain: chainStore.chainName, validator: operatorAddress },
   });
 
-const cache = JSON.parse(localStorage.getItem('avatars') || '{}');
-const avatars = ref(cache || {});
 const latest = ref({} as Record<string, number>);
 const yesterday = ref({} as Record<string, number>);
 const tab = ref('active');
@@ -162,20 +161,20 @@ const list = computed(() => {
   if (tab.value === 'active') {
     return staking.validators
       .filter(matchesFilter)
-      .map((x, i) => ({ v: x, rank: calculateRank(i), logo: logo(x.description.identity) }));
+      .map((x, i) => ({ v: x, rank: calculateRank(i) }));
   } else if (tab.value === 'featured') {
     const endpoint = chainStore.current?.endpoints?.rest?.map((x) => x.provider);
     if (endpoint) {
       endpoint.push('ping');
       return staking.validators
         .filter((x) => isFeatured(endpoint.filter(Boolean) as string[], x.description))
-        .map((x, i) => ({ v: x, rank: 'primary', logo: logo(x.description.identity) }));
+        .map((x, i) => ({ v: x, rank: 'primary' }));
     }
     return [];
   }
   return unbondList.value
     .filter(matchesFilter)
-    .map((x) => ({ v: x, rank: 'neutral', logo: logo(x.description.identity) }));
+    .map((x) => ({ v: x, rank: 'neutral' }));
 });
 
 const statsList = computed(() => {
@@ -187,64 +186,12 @@ const statsList = computed(() => {
       const signing = signingInfo.value[consensusAddress];
       const window = Number(slashing.value.signed_blocks_window || 0);
       const uptime = signing && window > 0 ? (window - Number(signing.missed_blocks_counter)) / window : undefined;
-      return { validator, signing, uptime, logo: logo(validator.description.identity), rank: index + 1 };
+      return { validator, signing, uptime, rank: index + 1 };
     })
     .filter(({ validator }) =>
       validator.description.moniker.toLowerCase().includes(validatorFilter.value.trim().toLowerCase())
     );
 });
-
-const fetchAvatar = (identity: string) => {
-  // fetch avatar from keybase
-  return new Promise<void>((resolve) => {
-    staking
-      .keybase(identity)
-      .then((d) => {
-        if (Array.isArray(d.them) && d.them.length > 0) {
-          const uri = String(d.them[0]?.pictures?.primary?.url).replace(
-            'https://s3.amazonaws.com/keybase_processed_uploads/',
-            ''
-          );
-
-          avatars.value[identity] = uri;
-          resolve();
-        } else throw new Error(`failed to fetch avatar for ${identity}`);
-      })
-      .catch((error) => {
-        // console.error(error); // uncomment this if you want the user to see which avatars failed to load.
-        resolve();
-      });
-  });
-};
-
-const loadAvatar = (identity: string) => {
-  // fetches avatar from keybase and stores it in localStorage
-  fetchAvatar(identity).then(() => {
-    localStorage.setItem('avatars', JSON.stringify(avatars.value));
-  });
-};
-
-const loadAvatars = () => {
-  // fetches all avatars from keybase and stores it in localStorage
-  const promises = staking.validators.map((validator) => {
-    const identity = validator.description?.identity;
-
-    // Here we also check whether we haven't already fetched the avatar
-    if (identity && !avatars.value[identity]) {
-      return fetchAvatar(identity);
-    } else {
-      return Promise.resolve();
-    }
-  });
-
-  Promise.all(promises).then(() => localStorage.setItem('avatars', JSON.stringify(avatars.value)));
-};
-
-const logo = (identity?: string) => {
-  if (!identity || !avatars.value[identity]) return '';
-  const url = avatars.value[identity] || '';
-  return url.startsWith('http') ? url : `https://s3.amazonaws.com/keybase_processed_uploads/${url}`;
-};
 
 const loaded = ref(false);
 base.$subscribe((_, s) => {
@@ -257,11 +204,10 @@ base.$subscribe((_, s) => {
   }
 });
 
-loadAvatars();
 </script>
 <template>
   <div>
-    <div class="bg-base-100 rounded-lg grid sm:grid-cols-1 md:grid-cols-4 p-4 mb-4">
+    <div class="network-metrics bg-base-100 rounded-lg grid grid-cols-2 md:grid-cols-4 gap-3 p-4 mb-4">
       <div class="flex">
         <span>
           <div class="relative w-9 h-9 rounded overflow-hidden flex items-center justify-center mr-2">
@@ -313,36 +259,37 @@ loadAvatars();
     </div>
 
     <div>
-      <div class="flex items-center justify-between py-1">
-        <div class="tabs tabs-boxed bg-transparent">
-          <a class="tab text-base-content/60" :class="{ 'tab-active': tab === 'active' }" @click="tab = 'active'">{{
-            $t('staking.active')
-          }}</a>
-          <a class="tab text-base-content/60" :class="{ 'tab-active': tab === 'inactive' }" @click="tab = 'inactive'">{{
-            $t('staking.inactive')
-          }}</a>
-          <a class="tab text-base-content/60" :class="{ 'tab-active': tab === 'stats' }" @click="tab = 'stats'">Stats</a>
-          <a class="tab text-base-content/60" :class="{ 'tab-active': tab === 'uptime' }" @click="tab = 'uptime'">Uptime</a>
-          <a class="tab text-base-content/60" :class="{ 'tab-active': tab === 'consensus' }" @click="tab = 'consensus'">Consensus</a>
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h1 class="card-title">{{ $t('module.staking') }}</h1>
+          <span v-if="tab === 'active' || tab === 'inactive'" class="text-sm tabular-nums text-base-content/75">
+            {{ list.length }}<template v-if="tab === 'active' && staking.params.max_validators"> / {{ staking.params.max_validators }}</template>
+          </span>
         </div>
-
-        <div v-if="tab === 'active' || tab === 'inactive'" class="text-lg font-semibold">
-          {{ list.length }}/{{ staking.params.max_validators }}
-        </div>
+        <RouterLink v-if="wallet.currentAddress" class="text-sm underline underline-offset-4"
+          :to="{ path: `/${chainStore.chainName}/account/${wallet.currentAddress}`, hash: '#staking' }">
+          {{ $t('account.my_staking') }}
+        </RouterLink>
+      </div>
+      <div class="network-views flex flex-wrap gap-x-3 mb-3 border-b border-base-300">
+        <button v-for="view in ['active', 'inactive', 'stats', 'uptime', 'consensus']" :key="view"
+          type="button" :aria-pressed="tab === view" @click="tab = view">
+          {{ $t(view === 'uptime' || view === 'consensus' ? 'module.' + view : 'staking.' + view) }}
+        </button>
       </div>
 
       <div v-if="tab !== 'consensus'" class="mb-4">
         <input
           v-model="validatorFilter"
           type="search"
-          placeholder="Filter validators"
+          :placeholder="$t('staking.filter_validators')" :aria-label="$t('staking.filter_validators')"
           class="input input-sm h-10 w-full border border-base-300 bg-base-100 px-4 focus:border-primary"
         />
       </div>
 
       <div v-if="tab === 'active' || tab === 'inactive'">
         <div class="overflow-x-auto rounded-lg bg-base-100">
-          <table class="table staking-table w-full">
+          <table class="table staking-table validator-list w-full">
             <thead>
               <tr>
                 <th scope="col" class="uppercase" style="width: 3rem; position: relative">
@@ -357,12 +304,12 @@ loadAvatars();
             </thead>
             <tbody>
               <tr
-                v-for="({ v, rank, logo }, i) in list"
+                v-for="({ v, rank }, i) in list"
                 :key="v.operator_address"
                 class="hover:bg-active cursor-pointer"
                 tabindex="0"
                 @click="openValidator(v.operator_address)"
-                @keydown.enter="openValidator(v.operator_address)"
+                @keydown.enter.self="openValidator(v.operator_address)"
               >
                 <!-- 👉 rank -->
                 <td>
@@ -374,29 +321,12 @@ loadAvatars();
                 <!-- 👉 Validator -->
                 <td>
                   <div class="flex items-center overflow-hidden" style="max-width: 300px">
-                    <div class="avatar mr-4 relative w-8 h-8 rounded-full">
-                      <div class="w-8 h-8 rounded-full bg-base-content absolute opacity-10"></div>
-                      <div class="w-8 h-8 rounded-full">
-                        <img
-                          v-if="logo"
-                          :src="logo"
-                          class="object-contain"
-                          @error="
-                            (e) => {
-                              const identity = v.description?.identity;
-                              if (identity) loadAvatar(identity);
-                            }
-                          "
-                        />
-                        <Icon v-else class="text-3xl" :icon="`mdi-help-circle-outline`" />
-                      </div>
-                    </div>
-
-                    <div class="flex flex-col">
-                      <span class="text-sm whitespace-nowrap overflow-hidden">
+                    <ValidatorAvatar :validator="v" class="mr-4 h-8 w-8 rounded-full" />
+                    <div class="flex min-w-0 flex-col">
+                      <span class="text-sm font-semibold break-all whitespace-normal">
                         {{ v.description?.moniker }}
                       </span>
-                      <span class="text-xs text-secondary">{{
+                      <span class="text-xs text-secondary truncate">{{
                         v.description?.website || v.description?.identity || '-'
                       }}</span>
                     </div>
@@ -405,6 +335,7 @@ loadAvatars();
 
                 <!-- 👉 Voting Power -->
                 <td class="text-right">
+                  <span class="metric">{{ $t('staking.voting_power') }}</span>
                   <div class="flex flex-col">
                     <h6 class="text-sm whitespace-nowrap">
                       {{
@@ -423,10 +354,12 @@ loadAvatars();
                 </td>
                 <!-- 👉 24h Changes -->
                 <td class="text-right text-xs" :class="change24Color(v)">
+                  <span class="metric">{{ $t('staking.24h_changes') }}</span>
                   {{ change24Text(v) }}
                 </td>
                 <!-- 👉 commission -->
                 <td class="text-right text-xs">
+                  <span class="metric">{{ $t('staking.commission') }}</span>
                   {{ format.formatCommissionRate(v.commission?.commission_rates?.rate) }}
                 </td>
                 <!-- 👉 Action -->
@@ -436,20 +369,24 @@ loadAvatars();
                       {{ $t('staking.jailed') }}
                     </div>
                     <button
-                      v-if="!v.jailed"
+                      v-else-if="wallet.currentAddress && v.status === 'BOND_STATUS_BONDED'"
                       type="button"
-                      class="btn !btn-xs !btn-primary btn-ghost rounded-sm capitalize"
-                      @click.stop="stakingActionDialog?.open(v.operator_address, 'delegate')"
-                      >{{ $t('account.btn_delegate') }}</button
-                    >
+                      class="btn btn-sm btn-accent normal-case"
+                      @click.stop="dialog.open('delegate', { validator_address: v.operator_address })"
+                    >{{ $t('account.btn_delegate') }}</button>
+                    <button
+                      v-else
+                      type="button"
+                      class="btn btn-sm normal-case whitespace-nowrap"
+                      :aria-label="`${$t('account.view_validator')} ${v.description?.moniker || v.operator_address}`"
+                      @click.stop="openValidator(v.operator_address)"
+                    >{{ $t('account.view') }}</button>
                   </div>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-
-        <StakingActionDialog ref="stakingActionDialog" />
 
         <div class="mt-4 flex flex-row items-center">
           <div class="text-xs truncate relative py-2 px-4 rounded-md w-fit text-error mr-2">
@@ -482,7 +419,7 @@ loadAvatars();
             </thead>
             <tbody>
               <tr
-                v-for="({ validator, signing, uptime, logo, rank }) in statsList"
+                v-for="({ validator, signing, uptime, rank }) in statsList"
                 :key="validator.operator_address"
                 class="hover:bg-active cursor-pointer"
                 tabindex="0"
@@ -494,10 +431,7 @@ loadAvatars();
                 </td>
                 <td>
                   <div class="flex items-center gap-3">
-                    <div class="avatar relative h-8 w-8 rounded-full">
-                      <div class="h-8 w-8 rounded-full bg-base-content opacity-10"></div>
-                      <img v-if="logo" :src="logo" class="absolute inset-0 h-8 w-8 rounded-full object-contain" />
-                    </div>
+                    <ValidatorAvatar :validator="validator" class="h-8 w-8 rounded-full" />
                     <span class="text-sm">{{ validator.description.moniker }}</span>
                   </div>
                 </td>
@@ -544,6 +478,58 @@ loadAvatars();
     </div>
   </div>
 </template>
+
+<style scoped>
+.network-views button {
+  min-height: 2.75rem;
+  font-size: .875rem;
+  border-bottom: 2px solid transparent;
+}
+.network-views button[aria-pressed="true"] {
+  font-weight: 600;
+  border-color: currentColor;
+}
+.validator-list .metric { display: none; }
+@media (max-width: 960px) {
+  .validator-list, .validator-list tbody { display: block; }
+  .validator-list thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .validator-list tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    align-items: center;
+    padding: .75rem;
+    column-gap: .5rem;
+    border-bottom: 1px solid hsl(var(--b3));
+  }
+  .validator-list tbody tr td {
+    padding: .25rem 0;
+    border: none;
+    white-space: normal;
+    min-width: 0;
+  }
+  .validator-list .avatar { margin-right: .5rem; flex-shrink: 0; }
+  .validator-list tbody td:last-child { grid-row: 1; grid-column: 3; }
+  .validator-list .btn { min-height: 2.625rem; max-width: 7rem; height: auto; }
+  .validator-list td.text-right {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .25rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .validator-list .metric { display: inline; color: hsl(var(--bc) / .75); font-size: .8rem; }
+  .validator-list td h6 { white-space: normal; overflow-wrap: anywhere; }
+  .validator-list td.text-right > div { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: .375rem; }
+  .validator-list tr:focus-visible { outline-offset: -3px; }
+}
+@media (max-width: 460px) {
+  .network-metrics > div > span:first-child { display: none; }
+  .network-views { column-gap: .625rem; }
+  .network-views button { font-size: .8125rem; }
+}
+</style>
 
 <route>
   {

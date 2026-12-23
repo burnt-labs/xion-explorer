@@ -5,10 +5,37 @@
   "registry_name": "Verona",
   "coingecko": "xion",
   "network_type": "mainnet",
+  "price_url": "https://coingecko-proxy.burnt.com/api/v3/simple/price",
   "rpc": [
     {
       "address": "https://rpc.xion-mainnet-1.burnt.com",
       "provider": "🔥BurntLabs🔥"
+    }
+  ],
+  "uptime_rpc": [
+    {
+      "address": "https://verona-rpc.polkachu.com",
+      "provider": "Polkachu"
+    },
+    {
+      "address": "https://xion-rpc.lavenderfive.com",
+      "provider": "Lavender.Five"
+    },
+    {
+      "address": "https://rpc-burnt.imperator.co",
+      "provider": "Imperator"
+    },
+    {
+      "address": "https://xion-mainnet-rpc.autostake.com",
+      "provider": "AutoStake"
+    },
+    {
+      "address": "https://rpc.xion.nodestake.org",
+      "provider": "NodeStake"
+    },
+    {
+      "address": "https://xion-rpc.kingnodes.com",
+      "provider": "kingnodes"
     }
   ],
   "api": [
@@ -24,6 +51,70 @@
   "addr_prefix": "xion",
   "theme_color": "#4CB1DF",
   "logo": "/verona.png",
+  "validator_logos": {
+    "xionvaloper10ezztfr3jfet8ac6l23fw3tqtxhacq05fmaz7w:2008DAB643ECF438": "/validator-icons/392eeda6f01ff727.jpg",
+    "xionvaloper10g3fdhq3c2ev2enrhh7z9xyzphal3audm7r3c4:30E6CD38D9721222": "/validator-icons/2ce09e6efb514361.jpg",
+    "xionvaloper10j2v9qf8pu8lchffxvj92l4lkr9mrj424xfgch:5EAF80354857733B": "/validator-icons/025677973d339f43.jpg",
+    "xionvaloper10t74z4lxc8hm9xkyqyelt6py27x43dl8erqjf6:9E31CFA37DA22B31": "/validator-icons/52889dc19622ec54.jpg",
+    "xionvaloper10u8qdp6c9x277e2zy50460t30rkkkktchn2uga:1BEC0B582AEDB0EC": "/validator-icons/6148fffe6d72e13f.jpg",
+    "xionvaloper12pw7nh2hcckl33thl0tyuj3xz54l88yx4ewxhf:D36EEB12E5B1B11A": "/validator-icons/34f9d8aabba8b1c6.jpg",
+    "xionvaloper132q9hsj56y4vkpaj9xmnu8vth0vkfrxynd7n6v:AD6C05DA12E42B70": "/validator-icons/f2212bfd594a2eb1.jpg",
+    "xionvaloper140l6y2gp3gxvay6qtn70re7z2s0gn57z9nzqce:F87ADDB700C0CC94": "/validator-icons/3860fbb3d915b6af.jpg",
+    "xionvaloper14kl70jdjq62fsg8fxk855g62m4265qdpp9mgf7:CRYPTOMIND": "/validator-icons/cc7a5853989a4789.png",
+    "xionvaloper14xt0d2s9hw9ccv8l4d59765xstmpygwqcz35q6:9A516A1CD4116BBF": "/validator-icons/770b9ce6225938ca.jpg",
+    "xionvaloper15rvgrwakvlvea5ws49y4jngar73ydpgps0ux2h:BD90F7F27099E9E3": "/validator-icons/51a46b86a7fc4d84.jpg",
+    "xionvaloper15vdz44lyndpn0lf7vqqe0rkprnamwxx2kkuk67:A40A1E1C9B65EC30": "/validator-icons/797abe6ec58f99bc.jpg",
+    "xionvaloper1670dvuv348eynr9lsmdrhqu3g7vpmzx9rlfgxt:86AC709C230079D0": "/validator-icons/79fe543e0c9c0998.jpg",
+    "xionvaloper167l39wcewwuks065vu9f5qggyjaavk5dq5q6kq:E9B7CDC7623E0327": "/validator-icons/bab18b8857a90b33.jpg",
+    "xionvaloper17hvcls9449e29h5twttv37h00g9uzu7aqqzrft:28B672FCE6BBD562": "/validator-icons/c50d9e5bddbe6da2.jpg",
+    "xionvaloper18hj7x8dlchh77dd2k9wr7dqvygmmpxrpxtzql9:DEA21069031BB3F4": "/validator-icons/2b5e20ec8a04b87a.jpg",
+    "xionvaloper1ak58a04fzdftza8vnnpv9fm4s3jeg8swd3vpgy:": "/validator-icons/19d06f7cc49dec5b.jpg",
+    "xionvaloper1aymujrhq0kndynezn520lz6wqcehp52gzjkyn2:": "/validator-icons/174a280c3d255c34.png",
+    "xionvaloper1crq50flkuw2tkahagwvddzptcdfeq45j3m6yhf:8A9FC930E1A980D6": "/validator-icons/11381526e044f880.jpg",
+    "xionvaloper1ddqn26gh4kqeta6h7mcpt6sf0ww5r2kclajve5:CC434B6FE536F51B": "/validator-icons/b868cce9f0a344ee.png",
+    "xionvaloper1dzwqegk4wnff04l5sa0w892l6a7sg08zxvuhyw:0A6AF02D1557E5B4": "/validator-icons/bcd1d13d4282f8b4.png",
+    "xionvaloper1e4vfk8jn5taxc65ec26axg29j9ekpcq5rsjvav:FAF9EFC1B27C03AC": "/validator-icons/501234870bdbf312.jpg",
+    "xionvaloper1ejegxfsp4lg7jmwtmlyn99q4hlcc4sp59895j3:96540BB0D7D90871": "/validator-icons/47b03f5538cad63b.jpg",
+    "xionvaloper1ezgsakjpt643fjd9ksr284a0nyldmdgv8jjs9a:0F527ED1E029E909": "/validator-icons/cc9d26ca290272d1.jpg",
+    "xionvaloper1fjudj7q465jnrza39lc7ng57t3napjlmv7p7dk:F2BA212A924EA1F3": "/validator-icons/ede5aa1707812d61.jpg",
+    "xionvaloper1fksyz7kj0dazt6gvgyc5n3fzqnhzgtkz6g8xgu:D47444F2EF3D9308": "/validator-icons/3e4028f91e4384f0.jpg",
+    "xionvaloper1hms4lpl55sgq25ln05t6xz5qln0zfwz7djnuym:8053B9A8E7E4C20E": "/validator-icons/726ca9a6bfc64dee.jpg",
+    "xionvaloper1j589wztwtjrdkunpdehpjrja4snw5fj863wrzv:E148E476DBA045F4": "/validator-icons/d2d112184f7d51c6.jpg",
+    "xionvaloper1j5s59eszaf5lhsg4h0rm69zwcz5rcut03mzguf:8265DEAF50B61DF7": "/validator-icons/fe2767b20a1eb87b.jpg",
+    "xionvaloper1jaq5wnxg9l7h59690hn2prkmvg4xzqmtt2ku3a:5EBAD9ADF2300554": "/validator-icons/1f719158102ad490.png",
+    "xionvaloper1kslrzlrjw25e9c48ck2j4777m6cqqkcr6hhm8p:C2225C46B94BC870": "/validator-icons/c8dfd8234ccb4122.jpg",
+    "xionvaloper1l72js003lwptjljs2qqs4wf9tvm6swf7qsv37r:CBE2CF9E80E432E7": "/validator-icons/02bff67e5336aed8.jpg",
+    "xionvaloper1m52l7gp04gqvqs24puxxghy3gqjhtd8eagdklu:4D3303E20A4D2C32": "/validator-icons/b5433147d17f6105.jpg",
+    "xionvaloper1mtcrwvsw4adpqt5q87kc2d4dwgeff6rtkek979:0287C22A9F7E714B": "/validator-icons/9c0fd02fe453f75a.jpg",
+    "xionvaloper1mwhct2xm8w0y3au37sk43t2gvxjh49ju6qcu50:08DB0BE106692764C8571618C7E30C37433B9596": "/validator-icons/d67303da14afb235.jpg",
+    "xionvaloper1n2ags3yzp9a3dyjtm6fae7qsqgtulkzdqx5a5m:0878BA6BE556C132": "/validator-icons/6f4bf2973b688b81.jpg",
+    "xionvaloper1pxk78p2hents9935a5ust8xy39c5xgpkcsz0r9:83D300CB42D06962": "/validator-icons/3630b79294f42fa0.jpg",
+    "xionvaloper1q546x3kw64upp4z9urzkjyph4anchqen0zcfa8:92C7CE0A0EDCA623": "/validator-icons/3580f5f5776de887.jpg",
+    "xionvaloper1qe8uuf5x69c526h4nzxwv4ltftr73v7qfl4ax5:722DA99967397536": "/validator-icons/9bca17d5a417a3c9.jpg",
+    "xionvaloper1qgx96gnupw725njyu89es4a7lzhs4svg4p5tx2:": "/validator-icons/63773ff9c1935b4c.png",
+    "xionvaloper1qpwanksu7kw85v0v4f3aczn5p7k54sdr5eh4cj:08E399BBC31D22E8AB6FDFF5B1CBEF22E3E0004E": "/validator-icons/9ad3d40e33914288.jpg",
+    "xionvaloper1rcd5vrmy2cln0znt4davcxhz3npkcl7xmdkvlg:87D9921253A2A9EB": "/validator-icons/17c81d500acb5f21.jpg",
+    "xionvaloper1rj5vyd7jqcz24a0ewndug56ycxrfd4s9y5326v:42CEDE6C4852EE59": "/validator-icons/1f53186cca803bea.jpg",
+    "xionvaloper1sdlfp8n5fcfa7qw7770ngqs02k876gf6uxwwmu:94EFE192B2C52424": "/validator-icons/d19ab4d24349bfc7.jpg",
+    "xionvaloper1sl97x54v0u3extuj2zrf7h0qrrtpgpsl5usl3h:158DA6C7FCFB7BD23988D9C0D0D8B80F1C5C70B5": "/validator-icons/bb03f3df0fc59e3f.jpg",
+    "xionvaloper1srv5anxhh9n4aulc7up6lpwjelh6dvhp697sav:B60798760A7869C8": "/validator-icons/902311e7a219db9c.jpg",
+    "xionvaloper1t8ysd9cg6s38ak9xfadkjtvfv9uczvrn8wzv77:38491F730E86F0C5": "/validator-icons/ad0d2e62b2a52181.jpg",
+    "xionvaloper1tsch433esuruhwzee3ya8ea3q3vr4hukqaqktz:135E966C9A604B66": "/validator-icons/b68173dfd361253b.jpg",
+    "xionvaloper1uerj5p4r954kc339df5auaqdk9zf3n3qh5vch4:609C091636D1330B": "/validator-icons/471bcb37d5ae6d1a.jpg",
+    "xionvaloper1v2srqzaqku25pdndegz3flhez6umfehp3ch4sz:98E0AF6FE06D9D30": "/validator-icons/5ffe57e71763f269.jpg",
+    "xionvaloper1vjrx55haed0y8yvlkzys8rzwjjs03dw8ypltz2:0E5DD8513CF95B50": "/validator-icons/d00008dd60818bee.jpg",
+    "xionvaloper1vlkchnvrfarupd96pgku0c2lufywn3pfw9ww3a:38172502B043D302": "/validator-icons/e92a26d626066f42.png",
+    "xionvaloper1w6szadsmtw75z8l2uutvrspvamgtvfzxg5aqqt:3EB2AEED134D7138": "/validator-icons/d645a3125b44e24f.jpg",
+    "xionvaloper1w7zv5a5ddy06wtjgqr8w9yr3mfgvc8ldxc24vf:A1D451C6F491B1CF": "/validator-icons/62bd4b8619af0973.jpg",
+    "xionvaloper1x20lytyf6zkcrv5edpkfkn8sz578qg5suhm830:6408AA029ADBE364": "/validator-icons/19297ce311c12742.jpg",
+    "xionvaloper1xjsxhgwqg2jgl0m9l2fawjxuq6k0klyfdpljjr:0F25E489A4D3C794": "/validator-icons/48c6d76b6df084f0.jpg",
+    "xionvaloper1xvzpmejwax2uuquap8rgxt5d7f4xscfwdr8p49:609C091636D1330B": "/validator-icons/471bcb37d5ae6d1a.jpg",
+    "xionvaloper1y34lex6xrtrfkpuspssty76u2pe2v8synug6y7:47B453B80ECFA342": "/validator-icons/b59db81718d1151d.jpg",
+    "xionvaloper1ypwfnfuldmlp9u8asqzz6qx29p0utqzer5678k:F12B081334CBE0C6": "/validator-icons/f3853c9378b95ff5.jpg",
+    "xionvaloper1z4crjxvm8ge7je8x95vuyt74s88gtddjc0l0v0:ED20B05523D06534": "/validator-icons/f65820271e03c18d.jpg",
+    "xionvaloper1zd80vzt8nzefersu8u3jhgfxesr6kn6h0anzp6:8E9797A900A7A429": "/validator-icons/feb06a283da06dbc.jpg",
+    "xionvaloper1zetwps9xnhe5uek07nauk72yqw4un5atu9futk:66B724BE21C8CA3D": "/validator-icons/d20f9d6d3cbfabae.jpg"
+  },
   "assets": [
     {
       "base": "uxion",
@@ -35,12 +126,25 @@
         { "denom": "mxion", "exponent": 3 },
         { "denom": "verona", "exponent": 6 }
       ],
-      "coingecko_id": "xion-2",
+      "coingecko_id": "verona",
       "logo": "/verona.png"
+    },
+    {
+      "base": "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/verusd",
+      "symbol": "verUSD",
+      "coingecko_id": "stable-coin-2",
+      "price_reference": "SBC",
+      "exponent": "6",
+      "denom_aliases": {
+        "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/verusd": "uverusd",
+        "verusd": "verUSD"
+      },
+      "logo": "https://raw.githubusercontent.com/cosmos/chain-registry/master/xion/images/verusd.svg"
     },
     {
       "base": "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/sbc",
       "symbol": "SBC",
+      "coingecko_id": "stable-coin-2",
       "exponent": "6",
       "denom_aliases": {
         "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/sbc": "usbc",
@@ -100,7 +204,7 @@
       "base": "ibc/6490A7EAB61059BFC1CDDEB05917DD70BDF3A611654162A1A47DB930D40D8AF4",
       "symbol": "axlUSDC",
       "exponent": "6",
-      "coingecko_id": "usd-coin",
+      "coingecko_id": "axlusdc",
       "logo": "https://raw.githubusercontent.com/cosmos/chain-registry/master/axelar/images/usdc.png"
     },
     {
@@ -141,15 +245,14 @@
     {
       "base": "ibc/DBE9697AC1044255A305A2034AD360B4152632BFBFB5785234731F60196B9645",
       "symbol": "ELYS",
+      "coingecko_id": "elys-network",
       "exponent": "6",
-      "coingecko_id": "elys",
       "logo": "https://raw.githubusercontent.com/cosmos/chain-registry/master/elys/images/elys.png"
     },
     {
       "base": "ibc/E706A0C6CACB374ADC2BCF6A74FE1B260840FC822E45DCB776DEA962A57FED30",
       "symbol": "axlARB",
       "exponent": "18",
-      "coingecko_id": "arb",
       "logo": "https://raw.githubusercontent.com/cosmos/chain-registry/master/_non-cosmos/arbitrum/images/arb.png"
     }
   ],

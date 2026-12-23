@@ -13,4 +13,10 @@ const props = defineProps({
   </div>
 </template>
 
-<style></style>
+<style scoped>
+/* Keep block labels inside the screen on narrow devices. */
+@media (max-width: 380px) {
+  .cursor-default:nth-child(-n+5) .tooltip::before { left: 0; transform: none; }
+  .cursor-default:nth-last-child(-n+5) .tooltip::before { left: auto; right: 0; transform: none; }
+}
+</style>

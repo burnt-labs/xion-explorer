@@ -11,6 +11,7 @@ import {
 } from '@/stores';
 import { onMounted, computed, ref } from 'vue';
 import { Icon } from '@iconify/vue';
+import ValidatorAvatar from '@/components/ValidatorAvatar.vue';
 import CommissionRate from '@/components/ValidatorCommissionRate.vue';
 import { consensusPubkeyToHexAddress, operatorAddressToAccount, pubKeyToValcons } from '@/libs';
 import {
@@ -36,9 +37,6 @@ const page = new PageRequest();
 const validator: string = props.validator;
 
 const v = ref({} as Validator);
-const cache = JSON.parse(localStorage.getItem('avatars') || '{}');
-const avatars = ref(cache || {});
-const identity = ref('');
 const rewards = ref([] as Coin[] | undefined);
 const commission = ref([] as Coin[] | undefined);
 const delegations = ref({} as PaginatedDelegations);
@@ -83,50 +81,10 @@ const selfRate = computed(() => {
   return '-';
 });
 
-const logo = (identity?: string) => {
-  if (!identity) return '';
-  const url = avatars.value[identity] || '';
-  return url.startsWith('http') ? url : `https://s3.amazonaws.com/keybase_processed_uploads/${url}`;
-};
-
-const fetchAvatar = (identity: string) => {
-  // fetch avatar from keybase
-  return new Promise<void>((resolve) => {
-    staking
-      .keybase(identity)
-      .then((d) => {
-        if (Array.isArray(d.them) && d.them.length > 0) {
-          const uri = String(d.them[0]?.pictures?.primary?.url).replace(
-            'https://s3.amazonaws.com/keybase_processed_uploads/',
-            ''
-          );
-
-          avatars.value[identity] = uri;
-          resolve();
-        } else throw new Error(`failed to fetch avatar for ${identity}.`);
-      })
-      .catch((error) => {
-        // console.error(error); // uncomment this if you want the user to see if the avatar failed to load.
-        resolve();
-      });
-  });
-};
-
-const loadAvatar = (identity: string) => {
-  // fetches avatar from keybase and stores it in localStorage
-  fetchAvatar(identity).then(() => {
-    localStorage.setItem('avatars', JSON.stringify(avatars.value));
-  });
-};
-
 onMounted(() => {
   if (validator) {
     staking.fetchValidator(validator).then((res) => {
       v.value = res.validator;
-      identity.value = res.validator?.description?.identity || '';
-      if (identity.value && !avatars.value[identity.value])
-        loadAvatar(identity.value);
-
       addresses.value.hex = consensusPubkeyToHexAddress(v.value.consensus_pubkey);
       addresses.value.valCons = pubKeyToValcons(
         v.value.consensus_pubkey,
@@ -135,19 +93,9 @@ onMounted(() => {
     });
     blockchain.rpc.getDistributionValidatorOutstandingRewards(validator).then((res) => {
       rewards.value = res.rewards?.rewards?.sort((a, b) => Number(b.amount) - Number(a.amount));
-      res.rewards?.rewards?.forEach((x) => {
-        if (x.denom.startsWith('ibc/')) {
-          format.fetchDenomTrace(x.denom);
-        }
-      });
     });
     blockchain.rpc.getDistributionValidatorCommission(validator).then((res) => {
       commission.value = res.commission?.commission?.sort((a, b) => Number(b.amount) - Number(a.amount));
-      res.commission?.commission?.forEach((x) => {
-        if (x.denom.startsWith('ibc/')) {
-          format.fetchDenomTrace(x.denom);
-        }
-      });
     });
 
     // Disable delegations due to its bad performance
@@ -257,39 +205,24 @@ function mapDelegators(messages: any[]) {
       <div class="flex flex-col lg:!flex-row pt-2 pb-1">
         <div class="flex-1">
           <div class="flex">
-            <div class="avatar mr-4 relative w-24 rounded-lg overflow-hidden">
-              <div class="w-24 rounded-lg absolute opacity-10"></div>
-              <div class="w-24 rounded-lg">
-                <img
-                  v-if="identity && avatars[identity] !== 'undefined'"
-                  v-lazy="logo(identity)"
-                  class="object-contain"
-                  @error="
-                    (e) => {
-                      loadAvatar(identity);
-                    }
-                  "
-                />
-                <Icon v-else class="text-8xl" :icon="`mdi-help-circle-outline`" />
-              </div>
-            </div>
+            <ValidatorAvatar :validator="v" class="mr-2 h-16 w-16 sm:mr-4 sm:h-24 sm:w-24 rounded-lg" />
             <div class="mx-2">
               <h4>{{ v.description?.moniker }}</h4>
               <div class="text-sm mb-4">
                 {{ v.description?.identity || '-' }}
               </div>
-              <slot name="delegate-action" :validator="v">
-                <label
-                  for="delegate"
-                  class="btn btn-primary btn-sm w-full"
-                  @click="
-                    dialog.open('delegate', {
-                      validator_address: v.operator_address,
-                    })
-                  "
-                  >{{ $t('account.btn_delegate') }}</label
-                >
-              </slot>
+              <slot v-if="$slots['delegate-action']" name="delegate-action" :validator="v" />
+              <label
+                v-else
+                for="delegate"
+                class="btn btn-primary btn-sm w-full"
+                @click="
+                  dialog.open('delegate', {
+                    validator_address: v.operator_address,
+                  })
+                "
+                >{{ $t('account.btn_delegate') }}</label
+              >
             </div>
           </div>
           <div class="m-4 text-sm">
@@ -465,20 +398,20 @@ function mapDelegators(messages: any[]) {
               {{ format.formatToken2(i) }}
             </div>
           </div>
-          <slot name="commission-action" :validator="v">
-            <div>
-              <label
-                for="withdraw_commission"
-                class="btn btn-primary w-full"
-                @click="
-                  dialog.open('withdraw_commission', {
-                    validator_address: v.operator_address,
-                  })
-                "
-                >{{ $t('account.btn_withdraw') }}</label
-              >
-            </div>
-          </slot>
+          <!-- A custom action may intentionally render nothing for a non-operator. -->
+          <slot v-if="$slots['commission-action']" name="commission-action" :validator="v" />
+          <div v-else>
+            <label
+              for="withdraw_commission"
+              class="btn btn-primary w-full"
+              @click="
+                dialog.open('withdraw_commission', {
+                  validator_address: v.operator_address,
+                })
+              "
+              >{{ $t('account.btn_withdraw') }}</label
+            >
+          </div>
         </div>
       </div>
       <div class="bg-base-100 rounded shadow overflow-x-auto">
@@ -628,17 +561,17 @@ function mapDelegators(messages: any[]) {
       <div class="text-lg mb-4 font-semibold">
         <div class="tabs tabs-boxed bg-transparent">
           <span class="mr-10">Voting Power Events: </span>
-          <a
+          <button type="button"
             class="tab text-base-content/60"
             :class="{ 'tab-active': selectedEventType === EventType.Delegate }"
             @click="loadPowerEvents(1, EventType.Delegate)"
-            >{{ $t('account.btn_delegate') }}</a
+            >{{ $t('account.stake_history') }}</button
           >
-          <a
+          <button type="button"
             class="tab text-base-content/60"
             :class="{ 'tab-active': selectedEventType === EventType.Unbond }"
             @click="loadPowerEvents(1, EventType.Unbond)"
-            >{{ $t('account.btn_unbond') }}</a
+            >{{ $t('account.unstake_history') }}</button
           >
         </div>
       </div>

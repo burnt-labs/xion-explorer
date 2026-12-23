@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
-import { get } from '@/libs/http';
+import { fetchMarket } from '@/libs/verona-prices';
+import localChainConfig from '@verona-chain-config';
 import type { LoadingStatus } from '@/stores';
 
 export interface PriceMeta {
@@ -11,36 +12,26 @@ export interface PriceMeta {
   eur_24h_change?: string;
 }
 
-const CACHE_TTL_MS = 5 * 60 * 1000;
 const LocalStoreKey = 'currency';
-const CachePrefix = 'verona-coingecko:';
 const pending = new Map<string, Promise<unknown>>();
 
-export const coingeckoUrl = import.meta.env.VITE_COINGECKO_URL || 'https://api.coingecko.com';
+// The mainnet chain config is the single source for every market request.
+// Testnet has no market endpoint.
+export const coingeckoUrl = localChainConfig.price_url
+  ? (import.meta.env.DEV ? window.location.origin : new URL(localChainConfig.price_url).origin)
+  : undefined;
 
-type CacheEntry<T> = { expiresAt: number; value: T };
+export function proxyMarket<T>(path: string): Promise<T> {
+  if (!coingeckoUrl) throw new Error('Market data unavailable on this network');
+  const url = new URL('/api/v3/' + path, coingeckoUrl);
+  const existing = pending.get(url.href) as Promise<T> | undefined;
+  if (existing) return existing;
 
-function cachedGet<T>(key: string, url: string): Promise<T> {
-  const raw = localStorage.getItem(CachePrefix + key);
-  if (raw) {
-    try {
-      const entry = JSON.parse(raw) as CacheEntry<T>;
-      if (entry.expiresAt > Date.now()) return Promise.resolve(entry.value);
-    } catch {
-      localStorage.removeItem(CachePrefix + key);
-    }
-  }
-
-  const inFlight = pending.get(key) as Promise<T> | undefined;
-  if (inFlight) return inFlight;
-
-  const request = get(url)
-    .then((value: T) => {
-      localStorage.setItem(CachePrefix + key, JSON.stringify({ expiresAt: Date.now() + CACHE_TTL_MS, value }));
-      return value;
-    })
-    .finally(() => pending.delete(key));
-  pending.set(key, request);
+  // Let the Worker and HTTP cache own expiry. Only coalesce simultaneous reads.
+  const request = fetchMarket(url)
+    .then(({ data }) => data as T)
+    .finally(() => pending.delete(url.href));
+  pending.set(url.href, request);
   return request;
 }
 
@@ -53,27 +44,25 @@ export const useCoingecko = defineStore('coingecko', {
   }),
   actions: {
     getMarketChart(days = 30, coinId = 'cosmos'): Promise<any> {
-      const key = `market-chart:${coinId}:${days}`;
-      return cachedGet<any>(key, `${coingeckoUrl}/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=${days}`);
+      return proxyMarket(`coins/${coinId}/market_chart?vs_currency=usd&days=${days}`);
     },
-    fetchCoinPrice(ids: string[]) {
-      const currencies = ['usd', this.currency].filter(Boolean).join(',');
-      const key = `prices:${ids.join(',')}:${currencies}`;
-      cachedGet<Record<string, PriceMeta>>(
-        key,
-        `${coingeckoUrl}/api/v3/simple/price?include_24hr_change=true&vs_currencies=${currencies}&ids=${ids.join(',')}`
-      ).then((data) => {
-        this.prices = { ...this.prices, ...data };
+    async fetchCoinPrice(ids: string[]) {
+      const currencies = [...new Set(['usd', this.currency].filter(Boolean))].join(',');
+      const query = new URLSearchParams({
+        ids: [...new Set(ids)].sort().join(','),
+        vs_currencies: currencies,
+        include_24hr_change: 'true',
+        include_last_updated_at: 'true',
       });
+      const prices = await proxyMarket<Record<string, PriceMeta>>('simple/price?' + query);
+      this.prices = { ...this.prices, ...prices };
     },
     getCoinInfo(coinId: string): Promise<any> {
-      return cachedGet<any>(`coin:${coinId}`, `${coingeckoUrl}/api/v3/coins/${coinId}`);
+      return proxyMarket(`coins/${coinId}`);
     },
     setSecondaryCurrency(currency: string) {
-      if (currency !== 'usd') {
-        localStorage.setItem(LocalStoreKey, currency);
-        this.currency = currency;
-      }
+      localStorage.setItem(LocalStoreKey, currency);
+      this.currency = currency;
     },
   },
 });
