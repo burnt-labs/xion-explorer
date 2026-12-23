@@ -3,7 +3,7 @@ import { get } from '@/libs/http';
 import type { ChainConfig, DirectoryChainConfig, Endpoint, LocalChainConfig } from '@/types/chaindata';
 import { ConfigSource, NetworkType } from '@/types/chaindata';
 import { useBlockchain } from './useBlockchain';
-import { coingeckoUrl } from '@/stores';
+import { fetchQuotes, refreshAfter, type PriceStatus } from '@/libs/verona-prices';
 import localChainConfig from '@verona-chain-config';
 
 const veronaNetwork = __VERONA_ENVIRONMENT__.network === 'testnet' ? NetworkType.Testnet : NetworkType.Mainnet;
@@ -159,6 +159,8 @@ export const useDashboard = defineStore('dashboard', {
       favoriteMap: favMap as Record<string, boolean>,
       chains: {} as Record<string, ChainConfig>,
       prices: {} as Record<string, any>,
+      priceStatus: 'idle' as PriceStatus,
+      priceRequestedAt: 0,
       coingecko: {} as Record<string, { coinId: string; exponent: number; symbol: string }>,
     };
   },
@@ -172,34 +174,36 @@ export const useDashboard = defineStore('dashboard', {
       await this.loadingFromLocal();
       //await this.loadingFromRegistry()
     },
-    loadingPrices() {
-      const coinIds = [] as string[];
-      const keys = Object.keys(this.chains); // load all blockchain
-      // Object.keys(this.favoriteMap) //only load favorite once it has too many chains
-      keys.forEach((k) => {
-        if (Array.isArray(this.chains[k]?.assets))
-          this.chains[k].assets.forEach((a) => {
-            if (a.coingecko_id !== undefined && a.coingecko_id.length > 0) {
-              coinIds.push(a.coingecko_id);
-              a.denom_units.forEach((u) => {
-                this.coingecko[u.denom] = {
-                  coinId: a.coingecko_id || '',
-                  exponent: u.exponent,
-                  symbol: a.symbol,
-                };
-              });
-            }
-          });
-      });
-
-      const currencies = ['usd, cny']; // usd,cny,eur,jpy,krw,sgd,hkd
-      get(
-        `${coingeckoUrl}/api/v3/simple/price?include_24hr_change=true&vs_currencies=${currencies.join(
-          ','
-        )}&ids=${coinIds.join(',')}`
-      ).then((x) => {
-        this.prices = x;
-      });
+    async loadingPrices(force = false) {
+      if (this.priceStatus === 'loading') return;
+      if (!force && Date.now() - this.priceRequestedAt < refreshAfter) return;
+      const ids: string[] = [];
+      for (const { assets } of Object.values(this.chains)) {
+        for (const asset of assets) {
+          const coinId = asset.coingecko_id;
+          // Several placeholder routes can share a base. Never price these by ticker.
+          if (!coinId || assets.filter(other => other.base === asset.base).length !== 1) continue;
+          ids.push(coinId);
+          for (const { denom, exponent } of asset.denom_units) {
+            this.coingecko[denom] = { coinId, exponent, symbol: asset.symbol };
+          }
+        }
+      }
+      if (veronaNetwork === NetworkType.Testnet) {
+        this.priceStatus = 'testnet';
+        return;
+      }
+      this.priceRequestedAt = Date.now();
+      this.priceStatus = 'loading';
+      try {
+        if (!localChainConfig.price_url) throw new Error('Missing price URL');
+        this.prices = await fetchQuotes(localChainConfig.price_url, ids);
+        this.priceStatus = 'ready';
+      } catch (error) {
+        this.prices = {};
+        this.priceStatus = 'unavailable';
+        console.warn('Could not load market prices', error);
+      }
     },
     async loadingFromRegistry() {
       if (this.status === LoadingStatus.Empty) {

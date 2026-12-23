@@ -51,8 +51,18 @@
         { "denom": "mxion", "exponent": 3 },
         { "denom": "verona", "exponent": 6 }
       ],
-      "coingecko_id": "xion-2",
+      "coingecko_id": "verona",
       "logo": "/verona.png"
+    },
+    {
+      "base": "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/verusd",
+      "symbol": "verUSD",
+      "exponent": "6",
+      "denom_aliases": {
+        "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/verusd": "uverusd",
+        "verusd": "verUSD"
+      },
+      "logo": "https://raw.githubusercontent.com/cosmos/chain-registry/master/xion/images/verusd.svg"
     },
     {
       "base": "factory/xion17grq736740r70awldugfs3mls3stu9haewctv2/sbc",

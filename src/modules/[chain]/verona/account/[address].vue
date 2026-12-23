@@ -12,6 +12,7 @@ import PaginationBar from '@/components/PaginationBar.vue';
 import { fromBase64 } from '@cosmjs/encoding';
 import { PageRequest } from '@/types';
 import { useWasmStore } from '../../cosmwasm/WasmStore';
+import { accountPages } from '@/libs/verona-account-pages';
 import AssetBalances from '@/components/verona/AssetBalances.vue';
 import StakePosition from '@/components/verona/StakePosition.vue';
 import { useQRCode } from '@vueuse/integrations/useQRCode';
@@ -67,6 +68,38 @@ async function copyTxHash(hash: string) {
     if (copiedTxHash.value === hash) copiedTxHash.value = '';
   }, 1200);
 }
+const balanceStatus = ref<'loading' | 'ready' | 'error'>('loading');
+let balanceRequest = 0;
+async function loadBalances(address: string) {
+  const request = ++balanceRequest;
+  balanceStatus.value = 'loading';
+  try {
+    const rpc = blockchain.rpc;
+    const [bank, staked, earned, pending] = await Promise.all([
+      accountPages(key => rpc.getBankBalances(address, key), page => page.balances),
+      accountPages(key => rpc.getStakingDelegations(address, key), page => page.delegation_responses),
+      rpc.getDistributionDelegatorRewards(address),
+      accountPages(key => rpc.getStakingDelegatorUnbonding(address, key), page => page.unbonding_responses),
+    ]);
+    if (request !== balanceRequest) return;
+    if (!Array.isArray(earned.total)) throw new Error('Incomplete reward balances');
+    if (pending.length && !stakingStore.params.bond_denom) {
+      const params = await stakingStore.fetchParams();
+      if (request !== balanceRequest) return;
+      if (!params.bond_denom) throw new Error('Missing staking denomination');
+    }
+    balances.value = bank;
+    delegations.value = staked;
+    rewards.value = earned;
+    unbonding.value = pending;
+    balanceStatus.value = 'ready';
+  } catch (error) {
+    if (request !== balanceRequest) return;
+    balanceStatus.value = 'error';
+    console.warn('Could not load balances', error);
+  }
+}
+
 function loadAccount(address: string) {
   blockchain.rpc.getAuthAccount(address).then((x) => {
     account.value = x.account;
@@ -74,18 +107,7 @@ function loadAccount(address: string) {
   blockchain.rpc.getTxsBySender(address).then((x) => {
     txs.value = x.tx_responses;
   });
-  blockchain.rpc.getDistributionDelegatorRewards(address).then((x) => {
-    rewards.value = x;
-  });
-  blockchain.rpc.getStakingDelegations(address).then((x) => {
-    delegations.value = x.delegation_responses;
-  });
-  blockchain.rpc.getBankBalances(address).then((x) => {
-    balances.value = x.balances;
-  });
-  blockchain.rpc.getStakingDelegatorUnbonding(address).then((x) => {
-    unbonding.value = x.unbonding_responses;
-  });
+  loadBalances(address);
 
   const receivedQuery = `?&pagination.reverse=true&events=coin_received.receiver='${address}'&pagination.limit=5`;
   blockchain.rpc.getTxs(receivedQuery, {}).then((x) => {
@@ -178,11 +200,16 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
           </button>
         </div>
       </div>
-      <AssetBalances :balances="balances" :delegations="delegations" :rewards="rewards" :unbonding="unbonding" />
+      <p v-if="balanceStatus === 'loading'" role="status" class="py-3 text-sm">{{ $t('account.loading_balances') }}</p>
+      <div v-else-if="balanceStatus === 'error'" role="alert" class="flex flex-wrap items-center gap-2 text-sm">
+        {{ $t('account.balance_error') }}
+        <button type="button" class="btn btn-sm" @click="loadBalances(props.address)">{{ $t('account.retry') }}</button>
+      </div>
+      <AssetBalances v-else :balances="balances" :delegations="delegations" :rewards="rewards" :unbonding="unbonding" />
     </div>
 
     <!-- Delegations -->
-    <div class="mb-4 rounded bg-base-100 px-4 pt-3 pb-2 shadow">
+    <div v-if="balanceStatus === 'ready'" class="mb-4 rounded bg-base-100 px-4 pt-3 pb-2 shadow">
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 class="card-title">{{ $t('account.delegations') }}</h2>
         <button v-if="isOwner && hasRewards" type="button" class="btn btn-accent btn-sm" @click="claimAll">
@@ -202,7 +229,7 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
     </div>
 
     <!-- Unbonding Delegations -->
-    <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow" v-if="unbonding && unbonding.length > 0">
+    <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow" v-if="balanceStatus === 'ready' && unbonding.length > 0">
       <h2 class="card-title mb-4">{{ $t('account.unbonding_delegations') }}</h2>
       <div class="overflow-x-auto">
         <table class="table text-sm w-full">

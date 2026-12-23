@@ -27,6 +27,7 @@ export interface Endpoint extends RegistryEndPoint {}
 export interface DenomUnit extends RegistryDenomUnit {}
 
 export interface LocalChainConfig {
+  price_url?: string;
   addr_prefix: string;
   consensus_prefix?: string;
   alias: string;
