@@ -1,5 +1,10 @@
 {
   "module": {
+    "manage": "Verwalten",
+    "explore": "Erkunden",
+    "staking_link": "Staking & Validatoren",
+    "menu": "Menü",
+    "close_menu": "Menü schließen",
     "advanced": "Erweitert",
     "dashboard": "Dashboard",
     "blocks": "Blöcke",
@@ -22,6 +27,17 @@
     "all_blockchains": "Alle Blockchains",
     "sponsors": "Sponsoren",
     "links": "Links"
+  },
+  "networkPicker": {
+    "name": "Netzwerk",
+    "live": "Live-Netzwerk",
+    "test": "Nur Test-Token",
+    "switch": "Zu {name} wechseln",
+    "details": "Verbindungsdetails",
+    "chain": "Chain-ID",
+    "height": "Blockhöhe",
+    "endpoint": "REST-Endpunkt",
+    "disconnected": "Getrennt"
   },
   "pages": {
     "title": "Ping Dashboard",

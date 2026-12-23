@@ -1,5 +1,10 @@
 {
   "module": {
+    "manage": "Manage",
+    "explore": "Explore",
+    "staking_link": "Staking & validators",
+    "menu": "Menu",
+    "close_menu": "Close menu",
     "advanced": "Advanced",
     "dashboard": "Dashboard",
     "blocks": "Blocks",
@@ -22,6 +27,17 @@
     "all_blockchains": "All Blockchain",
     "sponsors": "Sponsors",
     "links": "Links"
+  },
+  "networkPicker": {
+    "name": "Network",
+    "live": "Live network",
+    "test": "Test tokens only",
+    "switch": "Switch to {name}",
+    "details": "Connection details",
+    "chain": "Chain ID",
+    "height": "Block height",
+    "endpoint": "REST endpoint",
+    "disconnected": "Disconnected"
   },
   "pages": {
     "title": "Verona Blockchain Explorer",

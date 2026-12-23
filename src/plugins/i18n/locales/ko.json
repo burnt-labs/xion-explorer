@@ -1,5 +1,10 @@
 {
   "module": {
+    "manage": "관리",
+    "explore": "탐색",
+    "staking_link": "스테이킹 및 검증인",
+    "menu": "메뉴",
+    "close_menu": "메뉴 닫기",
     "advanced": "고급",
     "dashboard": "대시보드",
     "blocks": "블록",
@@ -22,6 +27,17 @@
     "all_blockchains": "모든 블록체인",
     "sponsors": "스폰서",
     "links": "링크"
+  },
+  "networkPicker": {
+    "name": "네트워크",
+    "live": "실제 네트워크",
+    "test": "테스트 토큰만 사용",
+    "switch": "{name}(으)로 전환",
+    "details": "연결 정보",
+    "chain": "체인 ID",
+    "height": "블록 높이",
+    "endpoint": "REST 엔드포인트",
+    "disconnected": "연결 끊김"
   },
   "pages": {
     "title": "핑 대시보드",

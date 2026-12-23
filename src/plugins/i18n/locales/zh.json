@@ -1,5 +1,10 @@
 {
   "module": {
+    "manage": "管理",
+    "explore": "探索",
+    "staking_link": "质押与验证者",
+    "menu": "菜单",
+    "close_menu": "关闭菜单",
     "advanced": "高级",
     "dashboard": "面板首页",
     "blocks": "区块和交易",
@@ -21,6 +26,17 @@
     "all_blockchains": "全部区块链",
     "sponsors": "赞助商",
     "links": "链接"
+  },
+  "networkPicker": {
+    "name": "网络",
+    "live": "正式网络",
+    "test": "仅限测试代币",
+    "switch": "切换至 {name}",
+    "details": "连接详情",
+    "chain": "链 ID",
+    "height": "区块高度",
+    "endpoint": "REST 端点",
+    "disconnected": "未连接"
   },
   "pages": {
     "title": "Ping Dashboard",

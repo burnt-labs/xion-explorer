@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
 import { useRouter } from 'vue-router';
 
 // Components
@@ -14,17 +15,8 @@ import veronaLogo from '@/assets/images/verona-logo-full.svg';
 
 import NavBarI18n from '@/layouts/components/NavBarI18n.vue';
 import NavBarWallet from './NavBarWallet.vue';
-import type {
-  NavGroup,
-  NavLink,
-  NavSectionTitle,
-  VerticalNavItems,
-} from '@/layouts/types';
+import type { NavLink } from '@/layouts/types';
 import dayjs from 'dayjs';
-
-type VeronaNavLink = NavLink & {
-  action?: 'account';
-};
 
 const dashboard = useDashboard();
 dashboard.initial();
@@ -59,8 +51,14 @@ function accentTint(hex?: string, alpha = 0.16) {
 }
 
 const sidebarShow = ref(false);
-const sidebarOpen = ref(true);
-const otherNetwork = __VERONA_ENVIRONMENT__;
+const menuButton = ref<HTMLButtonElement>();
+const closeButton = ref<HTMLButtonElement>();
+const desktop = useMediaQuery('(min-width: 1280px)');
+watch(desktop, () => { sidebarShow.value = false; });
+function showMenu(show: boolean) {
+  sidebarShow.value = show;
+  nextTick(() => (show ? closeButton : menuButton).value?.focus());
+}
 const showAdvancedStats = computed(() => {
   const route = router.currentRoute.value;
   return route.matched.some((record) =>
@@ -68,32 +66,49 @@ const showAdvancedStats = computed(() => {
   );
 });
 
-const changeOpen = (index: Number) => {
-  if (index === 0) {
-    sidebarOpen.value = !sidebarOpen.value;
-  }
-};
-const showDiscord = true; //window.location.host.search('ping.pub') > -1;
+// Use the same feature-filtered routes as the explorer. Only the grouping
+// and labels change here, so other layouts keep their existing menu.
+type MenuLink = NavLink & { module?: string; action?: 'account' };
+const navigation = computed(() => {
+  const manage = new Set(['account', 'staking', 'governance']);
+  const groups = blockchain.computedChainMenu.flatMap(item =>
+    'children' in item ? item.children : []
+  );
+  const links = groups.flatMap(item =>
+    'children' in item ? item.children : [item]
+  ).filter((item): item is MenuLink => !('children' in item)).map(item => ({
+    title: item.action ? 'account.acc' : item.module === 'staking' ? 'module.staking_link' : item.title,
+    module: item.action || item.module || item.title,
+    to: item.to,
+  }));
+  return [
+    { title: 'module.manage', links: links.filter(item => manage.has(item.module)) },
+    { title: 'module.explore', links: links.filter(item => !manage.has(item.module)) },
+  ].filter(section => section.links.length);
+});
 
-function isNavGroup(nav: VerticalNavItems | any): nav is NavGroup {
-  return (<NavGroup>nav).children !== undefined;
+const icons: Record<string, string> = {
+  account: 'mdi-wallet-outline',
+  staking: 'mdi-layers-triple-outline',
+  governance: 'mdi-vote-outline',
+  blocks: 'mdi-cube-outline',
+  tx: 'mdi-swap-horizontal',
+  supply: 'mdi-chart-donut',
+  ibc: 'mdi-lan-connect',
+  cosmwasm: 'mdi-file-document-outline',
+  parameters: 'mdi-tune-variant',
+};
+
+function selected(path: string) {
+  const currentPath = router.currentRoute.value.path;
+  return currentPath === path || currentPath.startsWith(path + '/');
 }
-function isNavLink(nav: VerticalNavItems | any): nav is VeronaNavLink {
-  return (<VeronaNavLink>nav).to !== undefined || (<VeronaNavLink>nav).href !== undefined || (<VeronaNavLink>nav).action !== undefined;
-}
-function isNavTitle(nav: VerticalNavItems | any): nav is NavSectionTitle {
-  return (<NavSectionTitle>nav).heading !== undefined;
-}
-function selected(route: any, nav: VeronaNavLink) {
-  const b =
-    route.path === nav.to?.path ||
-    (nav.to?.path && route.path.startsWith(nav.to.path) &&
-      nav.title.indexOf('dashboard') === -1);
-  return b;
-}
-function groupSelected(route: any, nav: NavGroup) {
-  return nav.children.some((child) => isNavLink(child) && selected(route, child));
-}
+const viewingAccount = computed(() => {
+  const home = '/' + blockchain.chainName;
+  return router.currentRoute.value.path === home ||
+    router.currentRoute.value.path === home + '/account/' + walletStore.currentAddress;
+});
+
 const blocktime = computed(() => {
   return dayjs(baseStore.latest?.block?.header?.time);
 });
@@ -103,9 +118,13 @@ const behind = computed(() => {
   return blocktime.value.isBefore(current);
 });
 
-function openAccount() {
+async function openAccount() {
+  sidebarShow.value = false;
+  await nextTick();
   if (walletStore.currentAddress) {
     router.push({ path: `/${blockchain.chainName}/account/${walletStore.currentAddress}` });
+  } else {
+    document.getElementById('VeronaConnectWallet')?.click();
   }
 }
 
@@ -141,172 +160,57 @@ dayjs();
 
 <template>
   <div class="bg-base-200 dark:bg-base-300">
+    <div v-if="sidebarShow" class="fixed inset-0 z-40 bg-black/40 xl:!hidden" aria-hidden="true" @click="showMenu(false)" />
     <!-- sidebar -->
     <div
+      id="verona-menu" @keydown.esc="sidebarShow && showMenu(false)"
       class="verona-sidebar w-64 fixed z-50 left-0 top-0 bottom-0 flex flex-col bg-base-100 border-r border-gray-100 dark:border-gray-700"
       :class="{ flex: sidebarShow, 'hidden xl:!flex': !sidebarShow }"
     >
       <div class="flex justify-between mt-1 pl-4 py-4 mb-1">
-        <RouterLink to="/" class="flex flex-col items-start gap-[3px]">
+        <RouterLink to="/" @click="sidebarShow = false" class="flex flex-col items-start gap-[3px]">
           <img class="h-6 w-auto max-w-[150px] object-contain invert dark:invert-0" :src="veronaLogo" alt="Verona" />
           <!-- network reads as an eyebrow under the wordmark rather than crowding it -->
           <span
-            class="font-hedvig-sans text-[10px] uppercase tracking-[0.18em] leading-none rounded px-[6px] py-[3px] text-base-content dark:text-[color:var(--net-accent)]"
+            class="xl:!hidden font-hedvig-sans text-[10px] uppercase tracking-[0.18em] leading-none rounded px-[6px] py-[3px] text-base-content dark:text-[color:var(--net-accent)]"
             :style="`--net-accent: ${blockchain.current?.themeColor}; background-color: ${accentTint(blockchain.current?.themeColor)}`"
           >
             {{ blockchain.current?.networkType || 'mainnet' }}
           </span>
         </RouterLink>
-        <div
-          class="pr-4 cursor-pointer xl:!hidden"
-          @click="sidebarShow = false"
-        >
+        <button ref="closeButton" type="button" class="drawer-control xl:!hidden"
+          :aria-label="$t('module.close_menu')" @click="showMenu(false)">
           <Icon icon="mdi-close" class="text-2xl" />
-        </div>
+        </button>
       </div>
-      <div class="flex-1 overflow-auto">
-        <div
-          v-for="(item, index) of blockchain.computedChainMenu"
-          :key="index"
-          class="px-2"
-        >
-        <div
-          v-if="isNavGroup(item)"
-          :tabindex="index"
-          class="collapse"
-          :class="{
-            'collapse-arrow': index > 0 && item?.children?.length > 0,
-            'collapse-open': index === 0 && sidebarOpen,
-            'collapse-close': index === 0 && !sidebarOpen,
-          }"
-        >
-          <div class="collapse-content">
-            <div
-              v-for="(el, key) of item?.children"
-              class="menu bg-base-100 w-full !p-0"
-            >
-              <component
-                v-if="isNavLink(el)"
-                :is="el.action ? 'label' : 'RouterLink'"
-                :for="el.action === 'account' && !walletStore.currentAddress ? 'VeronaConnectWallet' : undefined"
-                :to="el.action ? undefined : el.to"
-                @click="
-                  sidebarShow = false;
-                  if (el.action === 'account') openAccount();
-                "
-                class="hover:bg-active rounded cursor-pointer px-3 py-2 flex items-center"
-                :class="{
-                  '!bg-primary': selected($route, el),
-                }"
-              >
-                <img
-                  v-if="el?.icon?.image"
-                  :src="el?.icon?.image"
-                  class="w-6 h-6 rounded-full mr-3 ml-4"
-                  :class="{
-                    'border border-gray-300 bg-white': selected($route, el),
-                  }"
-                />
-                <div
-                  class="text-base capitalize text-base-content"
-                  :class="{
-                    '!text-primary-content': selected($route, el),
-                  }"
-                >
-                  {{ el.i18n === false || item?.title === 'Favorite' ? el?.title : $t(el?.title) }}
-                </div>
-              </component>
-              <details v-else-if="isNavGroup(el)" class="group" :open="groupSelected($route, el)">
-                <summary class="flex list-none cursor-pointer items-center justify-between px-3 py-2 text-base capitalize text-base-content">
-                  {{ $t(el.title) }}
-                  <Icon icon="mdi-chevron-down" class="transition-transform group-open:rotate-180" />
-                </summary>
-                <div>
-                  <RouterLink
-                    v-for="advancedItem in el.children"
-                    :key="advancedItem.title"
-                    @click="sidebarShow = false"
-                    class="hover:bg-active rounded cursor-pointer px-3 py-2 flex items-center"
-                    :class="{ '!bg-primary': isNavLink(advancedItem) && selected($route, advancedItem) }"
-                    :to="isNavLink(advancedItem) ? advancedItem.to : undefined"
-                  >
-                    <div class="ml-3 text-base capitalize text-base-content" :class="{ '!text-white': isNavLink(advancedItem) && selected($route, advancedItem) }">
-                      {{ $t(advancedItem.title) }}
-                    </div>
-                  </RouterLink>
-                </div>
-              </details>
-            </div>
-          </div>
-        </div>
-
-        <component
-          :is="item?.href ? 'a' : 'RouterLink'"
-          v-if="isNavLink(item)"
-          :to="item?.to"
-          :href="item?.href"
-          @click="sidebarShow = false"
-          class="cursor-pointer rounded-lg px-4 flex items-center py-2 hover:bg-active"
-        >
-          <Icon
-            v-if="item?.icon?.icon"
-            :icon="item?.icon?.icon"
-            class="text-xl mr-2"
-            :class="{
-              'text-warning': item?.title === 'Favorite',
-              'text-blue-500': item?.title !== 'Favorite',
-            }"
-          />
-          <img
-            v-if="item?.icon?.image"
-            :src="item?.icon?.image"
-            class="w-6 h-6 rounded-full mr-3 border border-blue-100"
-          />
-          <div
-            class="text-base capitalize flex-1 text-base-content whitespace-nowrap"
-          >
-            {{ item?.title }}
-          </div>
-          <div
-            v-if="item?.badgeContent"
-            class="badge badge-sm text-white border-none"
-            :class="item?.badgeClass"
-          >
-            {{ item?.badgeContent }}
-          </div>
-        </component>
-        <div
-          v-if="isNavTitle(item)"
-          class="px-4 text-sm text-base-content opacity-60 pb-2 uppercase"
-        >
-          {{ item?.heading }}
-        </div>
-        </div>
-      </div>
-      <div class="mt-auto shrink-0 border-t border-gray-100 p-2 dark:border-gray-700">
-        <a
-          :href="otherNetwork.otherNetworkUrl"
-          class="cursor-pointer rounded-lg px-4 flex items-center py-2 hover:bg-active"
-          @click="sidebarShow = false"
-        >
-          <Icon icon="mdi-swap-horizontal" class="text-xl mr-2 text-blue-500" />
-          <div class="text-base capitalize flex-1 text-base-content whitespace-nowrap">
-            {{ otherNetwork.otherNetworkLabel }}
-          </div>
-        </a>
-      </div>
+      <nav class="flex-1 overflow-auto px-3 pb-4" :aria-label="$t('module.menu')">
+        <section v-for="section in navigation" :key="section.title" class="nav-section">
+          <h2 class="mb-2 px-3 text-xs uppercase tracking-widest font-semibold text-base-content/70">
+            {{ $t(section.title) }}
+          </h2>
+          <template v-for="link in section.links" :key="link.module">
+            <RouterLink v-if="link.to" class="nav-item" :to="link.to"
+              :aria-current="selected(link.to.path) ? 'page' : undefined" @click="sidebarShow = false">
+              <Icon :icon="icons[link.module]" aria-hidden="true" />
+              {{ $t(link.title) }}
+            </RouterLink>
+            <button v-else type="button" class="nav-item" :aria-current="viewingAccount ? 'page' : undefined" @click="openAccount">
+              <Icon :icon="icons.account" aria-hidden="true" />
+              {{ $t(link.title) }}
+            </button>
+          </template>
+        </section>
+      </nav>
     </div>
-    <div class="xl:!ml-64 px-3 pt-4">
+    <div class="xl:!ml-64 px-3 pt-4" :inert="sidebarShow || undefined">
       <!-- header -->
       <div
         class="flex items-center py-3 bg-base-100 mb-4 rounded px-4 sticky top-0 z-10"
       >
-        <div
-          class="text-2xl pr-3 cursor-pointer xl:!hidden"
-          @click="sidebarShow = true"
-        >
-          <Icon icon="mdi-menu" />
-        </div>
+        <button ref="menuButton" type="button" :aria-label="$t('module.menu')" aria-controls="verona-menu"
+          :aria-expanded="sidebarShow" class="drawer-control -ml-3 mr-1 xl:!hidden" @click="showMenu(true)">
+          <Icon icon="mdi-menu" class="text-2xl" />
+        </button>
 
         <ChainProfile />
 
@@ -356,6 +260,28 @@ dayjs();
 </template>
 
 <style scoped>
+.drawer-control { width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; }
+.nav-section h2 { font-family: inherit; letter-spacing: .12em; }
+.nav-section + .nav-section { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid hsl(var(--b3)); }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .6rem .75rem;
+  border-radius: .6rem;
+  color: hsl(var(--bc));
+  font-size: .96rem;
+  text-align: left;
+}
+.nav-item svg { font-size: 1.25rem; flex-shrink: 0; }
+.nav-item:hover { background: var(--bg-active); }
+.verona-sidebar a.nav-item:hover { color: hsl(var(--bc)) !important; }
+.nav-item[aria-current] { color: #192550; background: #e5f4fc; font-weight: 600; }
+html[data-theme='dark'] .nav-item[aria-current] { background: #1d3937; color: #bce9ff; }
+.drawer-control:focus-visible, .nav-item:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+
 .verona-advanced-page :deep(.tabs) {
   margin-bottom: 1rem;
   background: transparent;

@@ -1,5 +1,10 @@
 {
   "module": {
+    "manage": "Gestionar",
+    "explore": "Explorar",
+    "staking_link": "Staking y validadores",
+    "menu": "Menú",
+    "close_menu": "Cerrar menú",
     "advanced": "Avanzado",
     "dashboard": "Panel de control",
     "blocks": "Bloques",
@@ -22,6 +27,17 @@
     "all_blockchains": "Todas las Blockchains",
     "sponsors": "Patrocinadores",
     "links": "Enlaces"
+  },
+  "networkPicker": {
+    "name": "Red",
+    "live": "Red en producción",
+    "test": "Solo tokens de prueba",
+    "switch": "Cambiar a {name}",
+    "details": "Detalles de conexión",
+    "chain": "ID de cadena",
+    "height": "Altura de bloque",
+    "endpoint": "Punto de acceso REST",
+    "disconnected": "Sin conexión"
   },
   "pages": {
     "title": "Panel de control Ping",

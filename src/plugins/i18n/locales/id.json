@@ -1,5 +1,10 @@
 {
   "module": {
+    "manage": "Kelola",
+    "explore": "Jelajahi",
+    "staking_link": "Staking dan validator",
+    "menu": "Menu",
+    "close_menu": "Tutup menu",
     "advanced": "Lanjutan",
     "dashboard": "Dasbor",
     "blocks": "Kumpulan Blok",
@@ -20,6 +25,17 @@
     "all_blockchains": "All Blockchain",
     "sponsors": "Sponsors",
     "links": "Tautan"
+  },
+  "networkPicker": {
+    "name": "Jaringan",
+    "live": "Jaringan aktif",
+    "test": "Hanya token uji",
+    "switch": "Beralih ke {name}",
+    "details": "Detail koneksi",
+    "chain": "ID rantai",
+    "height": "Tinggi blok",
+    "endpoint": "Titik akhir REST",
+    "disconnected": "Terputus"
   },
   "pages": {
     "title": "Ping Dashboard",

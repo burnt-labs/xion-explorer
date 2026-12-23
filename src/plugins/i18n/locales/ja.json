@@ -1,5 +1,10 @@
 {
   "module": {
+    "manage": "管理",
+    "explore": "エクスプローラー",
+    "staking_link": "ステーキングとバリデータ",
+    "menu": "メニュー",
+    "close_menu": "メニューを閉じる",
     "advanced": "詳細",
     "dashboard": "ダッシュボード",
     "blocks": "ブロック",
@@ -22,6 +27,17 @@
     "all_blockchains": "すべてのブロックチェーン",
     "sponsors": "スポンサー",
     "links": "リンク"
+  },
+  "networkPicker": {
+    "name": "ネットワーク",
+    "live": "本番ネットワーク",
+    "test": "テストトークンのみ",
+    "switch": "{name} に切り替え",
+    "details": "接続の詳細",
+    "chain": "チェーン ID",
+    "height": "ブロック高",
+    "endpoint": "REST エンドポイント",
+    "disconnected": "未接続"
   },
   "pages": {
     "title": "Ping ダッシュボード",
