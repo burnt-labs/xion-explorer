@@ -1,9 +1,10 @@
 {
   "files": {
-    "memory/INDEX.md": "8779913d8055a73d616ada773f587f1a52836f31d887bea562e7bf748e98381b",
+    "memory/INDEX.md": "fb05ce74f60205616a991ad62c8cc2e017b1267011f96d2c48cb0c502a964723",
+    "memory/notes/staking-metadata-bonded-set-separation.md": "28668c5195ef0296ca625bdf824ab06b51c929714484fb0a71368768403690c7",
     "memory/notes/wallet-hd-path-storage-identity.md": "06f8084f93dec748fa345bd0f5b7f63e8bd1f481559e08e0faec1927f36abad6",
     "stats.json": "a85dc2bc504de5132cacb3983c70cfbb210b45643dec32ad617aeb7f383a175f"
   },
-  "sealed": "99973202517b434975eec1cc18bf26a7f140807f",
+  "sealed": "1eb7804abbf56b6e928fdcb681e2225637fe47c0",
   "version": 1
 }
