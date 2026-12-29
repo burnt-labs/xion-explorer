@@ -1,5 +1,6 @@
 import { useBlockchain } from '@/stores';
 import { createRouter, createWebHistory } from 'vue-router';
+import { legacyXionRoute } from './legacy-links';
 // @ts-ignore
 import { setupLayouts } from 'virtual:generated-layouts';
 // @ts-ignore
@@ -43,6 +44,7 @@ const router = createRouter({
     // The Verona account surface owns the former dashboard route. It remains
     // empty until a wallet connects.
     { path: '/', redirect: { path: '/verona', query: { connect: 'true' } } },
+    legacyXionRoute,
     ...setupLayouts(modRoutes),
   ],
 });
