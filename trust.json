@@ -4,8 +4,8 @@
     "memory/notes/legacy-chain-route-preserves-encoded-path.md": "6036459a0730a64ea611b1f7c57adca6032e56e7436ad75b639f8958ec543057",
     "memory/notes/staking-metadata-bonded-set-separation.md": "28668c5195ef0296ca625bdf824ab06b51c929714484fb0a71368768403690c7",
     "memory/notes/wallet-hd-path-storage-identity.md": "06f8084f93dec748fa345bd0f5b7f63e8bd1f481559e08e0faec1927f36abad6",
-    "stats.json": "474f982325b53da73eb8a8d51c0dcc24bf0e609ad53e060c7dd43669676685e3"
+    "stats.json": "449edea6e6030607691a1368821f525cda68e207a06b9cce12497849b94bcfd3"
   },
-  "sealed": "e94ebda0cdb43216e5009c3391756910569b1e37",
+  "sealed": "be732d564e9ba23593b4d641884246b35855e90c",
   "version": 1
 }
